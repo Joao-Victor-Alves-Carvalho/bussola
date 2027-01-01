@@ -42,6 +42,10 @@ const foto = (p) => p.evaluate(async () => {
   for (const n of (await caches.keys()).sort()) { if (/^bussola-v\d+$/.test(n)) continue; const c = await caches.open(n); f[n] = {}; for (const r of await c.keys()) f[n][r.url] = await (await c.match(r)).text(); }
   return JSON.stringify(f);
 });
+async function conferirAlheios(p, antes) {
+  const depois = await foto(p);
+  checar(depois === antes, "caches de outros aplicativos intactos, inclusive nomes parecidos", `antes ${antes} / depois ${depois}`);
+}
 async function alexandria(c, s) {
   const p = await c.newPage(); await p.goto(s.url + "/alexandria/"); await p.evaluate(() => navigator.serviceWorker.ready);
   await aguardar(async () => (await nomes(p)).includes("alexandria-shell-v3"), "cache da Alexandria"); await criarAlheios(p); const f = await foto(p); await p.close(); return f;
@@ -53,7 +57,7 @@ secao("Instalação nova, ao lado de outros aplicativos");
   const a = await ambiente(RAIZ), { s, c, p } = a;
   const antes = await alexandria(c, s);
   await p.goto(s.url + "/bussola/"); await p.waitForSelector(".cartao-modulo"); await ativo(p, ATUAL);
-  checar((await foto(p)) === antes, "caches de outros aplicativos intactos, inclusive nomes parecidos");
+  await conferirAlheios(p, antes);
   const urls = await p.evaluate(async (c) => (await (await caches.open(c)).keys()).map((r) => new URL(r.url).pathname), ATUAL);
   checar(urls.length > 30 && urls.every((u) => u.startsWith("/bussola/")), "guarda só arquivos deste aplicativo");
   checar((await p.evaluate(async () => (await navigator.serviceWorker.getRegistration()).scope)) === s.url + "/bussola/", "escopo só da própria pasta");
@@ -78,7 +82,7 @@ for (const [commit, n] of [["ab62918", 1], ["a5bf589", 2]]) {
   await p.goto("about:blank"); await p.goto(s.url + "/bussola/"); await p.waitForSelector(".cartao-modulo"); await ativo(p, ATUAL);
   await aguardar(async () => !(await nomes(p)).includes(`bussola-v${n}`), "limpeza do cache antigo");
   checar(true, "assume sem intervenção e limpa o cache antigo");
-  checar((await foto(p)) === antes, "caches de outros aplicativos intactos");
+  await conferirAlheios(p, antes);
   const quantos = await p.evaluate(async (c) => (await (await caches.open(c)).keys()).length, ATUAL);
   const esperado = (readFileSync(RAIZ + "sw.js", "utf8").match(/": "[0-9a-f]{64}"/g) || []).length;
   checar(quantos === esperado, "cache novo completo", `${quantos}/${esperado}`);
