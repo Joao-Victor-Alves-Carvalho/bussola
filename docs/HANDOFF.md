@@ -1,7 +1,7 @@
 # HANDOFF para revisão independente
 
 **Tarefa:** evoluir a Bússola para Mnemosyne. **Branch:** `claude/mnemosyne`, a partir de `a5bf589`.
-**Situação:** em andamento. Falta explicar três falhas do isolamento de caches no WebKit (ver RELATORIO). Sem pull request, sem merge e sem publicação.
+**Situação:** pronta para revisão. Sem pull request, sem merge e sem publicação.
 
 Leia nesta ordem: [RELATORIO.md](RELATORIO.md), [ARQUITETURA.md](ARQUITETURA.md), [MIGRACAO.md](MIGRACAO.md) e
 [capturas](capturas).

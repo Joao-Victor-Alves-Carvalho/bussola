@@ -48,10 +48,16 @@ Níveis conforme o Core: 1, navegador de computador; 2, emulação; 3, motor Web
 | Privacidade | 5/5 | 5/5 |
 | Aparelhos emulados | 9/9 | 9/9 |
 | Migração | 22/22 | 22/22 |
-| Service worker | 21/21 | **18/21, em investigação** |
+| Service worker | 21/21 | 21/21 |
+| **Total** | **158/158** | **158/158** |
 
-**Pendente:** no WebKit, as três verificações de "caches de outros aplicativos intactos" falharam. A causa ainda não foi
-identificada. Não faça merge antes de isso ser resolvido.
+Resultado da integração contínua no commit `46a6238`. Os documentos vieram depois, sem mudança no aplicativo.
+
+**Uma falha investigada.** Na primeira execução no WebKit, três verificações de "caches de outros aplicativos intactos"
+falharam: os caches continuavam lá, mas sem as entradas. Um controle sem a Mnemosyne mostrou que esse motor perde o que
+uma página grava na Cache Storage se ela fecha em seguida. Era a preparação do teste. Agora os caches são criados pelo
+service worker do outro aplicativo, como na vida real, e conferidos antes de a Mnemosyne entrar. Com um `sw.js` alterado
+de propósito para apagar demais, o teste falha.
 
 As sete telas emuladas: iPhone 15 (retrato, paisagem e tema escuro), Tab S6 Lite (retrato e paisagem), computador de
 1366 px e tela de 320 px. Em cada uma, 20 telas foram abertas para conferir rolagem lateral e alvos de toque de 44 px.
