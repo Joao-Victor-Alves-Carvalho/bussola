@@ -52,11 +52,12 @@ do aplicativo e não inclui perícia no disco, arquivos temporários do sistema 
 
 ## Execução e limites
 
-- Chromium: 169/169 verificações com `npm test` e Playwright 1.63.0.
-- WebKit no Linux: 143/143 nos conjuntos de aplicativo e migração. As cinco verificações novas de cache incompleto
-  e cofre offline passaram em execução isolada. O conjunto completo de service worker ainda requer confirmação
-  no CI. O motor encerrou a conexão ou apresentou erro interno em duas execuções locais. Em outra tentativa,
-  aguardou sem concluir uma das transições para o worker novo.
+- **169/169 em Chromium e 169/169 em WebKit** com Playwright 1.63.0 no GitHub Actions.
+  O código executável e os testes foram verificados no commit `8810b0f`.
+  [Execução completa](https://github.com/Joao-Victor-Alves-Carvalho/bussola/actions/runs/53195628477)
+- No ambiente local, Chromium passou todos os casos. O WebKit passou os conjuntos de aplicativo e migração
+  e os cinco casos novos de offline executados isoladamente. A execução local completa de service worker
+  apresentou interrupções do motor e um timeout na troca de worker. O CI passou os 26 casos desse conjunto.
 - A matriz de emulação inclui iPhone 15, Tab S6 Lite e computador. A suíte de service worker corta a rede no
   servidor local e cobre leitura, fontes, gravação com cofre e releitura depois de recarregar.
 - Ficam pendentes em aparelhos físicos a instalação na tela inicial, o arranque offline pelo ícone, o teclado,
