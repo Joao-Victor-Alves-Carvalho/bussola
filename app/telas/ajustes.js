@@ -36,9 +36,9 @@ async function exportar() {
     }
   });
   if (!r?.valor) return;
-  const { arquivo, resumo, ilegiveis } = await backup.montar({ senha: r.dados.senha });
+  const { arquivo, ilegiveis } = await backup.montar({ senha: r.dados.senha });
   baixar(arquivo, `mnemosyne-backup-${diaLocal()}.json`);
-  await dados.guardarAjuste("ultimoBackup", { em: arquivo.exportadoEm, sha256: resumo.sha256 });
+  await dados.guardarAjuste("ultimoBackup", { em: arquivo.exportadoEm });
   aviso(ilegiveis ? `Backup exportado, mas ${plural(ilegiveis, "registro danificado ficou", "registros danificados ficaram")} de fora.` : "Backup exportado. Confira se o arquivo foi salvo.", ilegiveis ? "warning" : "success");
   recarregar();
 }
@@ -84,10 +84,10 @@ async function conferir(arquivo) {
   const b = await lerArquivo(arquivo);
   if (!b) return;
   const c = await backup.comparar(b);
-  const ok = !c.diferentes && !c.faltam && !c.ilegiveis;
+  const ok = !c.diferentes && !c.faltam && !c.ilegiveis && !c.ajustesDiferentes && !c.marcasFaltam;
   await perguntar({
     titulo: ok ? "Tudo o que está no arquivo está aqui" : "Há diferenças",
-    corpo: `<p>Nada foi alterado.</p><ul data-comparacao><li>Iguais: ${c.iguais}</li><li>Diferentes: ${c.diferentes}</li><li>No arquivo, mas não aqui: ${c.faltam}</li><li>Só neste aparelho: ${c.soAqui}</li>${c.ilegiveis ? `<li>Danificados neste aparelho: ${c.ilegiveis}</li>` : ""}</ul>`,
+    corpo: `<p>Nada foi alterado.</p><ul data-comparacao><li>Iguais: ${c.iguais}</li><li>Diferentes: ${c.diferentes}</li><li>No arquivo, mas não aqui: ${c.faltam}</li><li>Só neste aparelho: ${c.soAqui}</li>${c.ajustesDiferentes ? `<li>Preferências diferentes: ${c.ajustesDiferentes}</li>` : ""}${c.marcasFaltam ? `<li>Marcas de exclusão ausentes: ${c.marcasFaltam}</li>` : ""}${c.ilegiveis ? `<li>Danificados neste aparelho: ${c.ilegiveis}</li>` : ""}</ul>`,
     acoes: [{ valor: true, texto: "Fechar", tom: "primary" }]
   });
 }

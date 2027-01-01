@@ -136,7 +136,7 @@ export async function planejar(backup, lidos, lapides, { modo = "juntar", trazer
         if (canonico(semControle(r)) === canonico(semControle(local))) { conta.iguais++; continue; }
         if (campo === "id" && canonico(semLixeira(r)) !== canonico(semLixeira(local))) {
           const id = `${local.id}~${await resumo8(local)}`;
-          if (!aqui.has(id) && !noBackup.has(id)) {
+          if (!aqui.has(id) && !noBackup.has(id) && !marcas.has(`${nome}:${id}`)) {
             plano.gravar.push({ nome, registro: { ...local, id, rev: 1, conflitoDe: local.id, lixeiraEm: em } });
             conta.lixeira++;
           }
@@ -176,8 +176,11 @@ export async function planejar(backup, lidos, lapides, { modo = "juntar", trazer
 
 export async function importar(backup, opcoes) {
   const lidos = await lerAparelho();
-  const { plano, conta } = await planejar(backup, lidos, await dados.listarTudo("lapides"), opcoes);
-  await dados.aplicarPlano(plano, lidos);
+  const lapides = await dados.listarTudo("lapides");
+  const modulos = await dados.obter("ajustes", "modulos");
+  const { plano, conta } = await planejar(backup, lidos, lapides, opcoes);
+  if (!modulos && opcoes?.modo !== "substituir") plano.ajustes = backup.dados.ajustes;
+  await dados.aplicarPlano(plano, lidos, lapides, modulos);
   return conta;
 }
 
@@ -200,5 +203,12 @@ export async function comparar(backup) {
     }
     r.soAqui += aqui.size;
   }
+  r.ajustesDiferentes = 0;
+  for (const ajuste of backup.dados.ajustes) {
+    const local = await dados.obter("ajustes", ajuste.chave);
+    if (canonico(local) !== canonico(ajuste)) r.ajustesDiferentes++;
+  }
+  const marcas = new Set((await dados.listarTudo("lapides")).map((l) => l.id));
+  r.marcasFaltam = backup.dados.lapides.filter((l) => !marcas.has(l.id)).length;
   return r;
 }

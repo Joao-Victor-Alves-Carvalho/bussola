@@ -109,5 +109,72 @@ secao("Mudança para outro endereço (ensaio do plano)");
   checar((await p.locator("[data-comparacao]").textContent()).includes("Iguais: 307"), "conferência fecha a conta: 305 registros e 2 lições");
   await c.close(); await s.fechar();
 }
+secao("Falhas de armazenamento e retomada")
+{
+  const s = await servir({ "/": RAIZ });
+  const c = await contexto(navegador);
+  const p = await c.newPage();
+  await p.addInitScript(() => {
+    const abrir = IDBFactory.prototype.open;
+    window.discoIndisponivel = true;
+    IDBFactory.prototype.open = function (...args) {
+      if (window.discoIndisponivel) throw new DOMException("Falha fictícia", "SecurityError");
+      return abrir.apply(this, args);
+    };
+  });
+  await p.goto(s.url + "/#/ajustes");
+  await p.waitForSelector("[data-tentar]");
+  await p.evaluate(() => { window.discoIndisponivel = false; });
+  await p.click("[data-tentar]");
+  await p.waitForSelector("[data-importar]");
+  checar(true, "IndexedDB volta a abrir na mesma aba depois de falha síncrona");
+  await importar(p, backupAntigo);
+  const original = await bruto(p);
+  const resultado = await p.evaluate(async () => {
+    const dados = await import("/app/dados.js");
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      const pedido = put.apply(this, args);
+      if (this.name === "diario" && args[0].cifra) this.transaction.abort();
+      return pedido;
+    };
+    try { await dados.ligarCofre("senha de interrupção fictícia"); return false; }
+    catch { return true; }
+    finally { IDBObjectStore.prototype.put = put; }
+  });
+  checar(resultado && ordenado(await bruto(p)) === ordenado(original), "interrupção da primeira gravação cifrada desfaz toda a conversão");
+  await ir(p, "#/cofre"); await criarSenha(p, "senha fictícia de retomada");
+  const cifrado = await bruto(p);
+  checar(cifrado.diario.length === original.diario.length && cifrado.diario.every((r) => r.cifra), "nova tentativa converte todos os registros");
+  await ir(p, "#/ajustes");
+  await p.locator('[data-modulo="decisoes"]').uncheck();
+  await aguardar(async () => (await bruto(p, "ajustes")).some((a) => a.chave === "modulos"));
+  const arquivo = await baixar(p, "senha fictícia do arquivo");
+  const destino = await contexto(navegador);
+  const restaurada = await destino.newPage();
+  await restaurada.goto(s.url + "/#/ajustes");
+  await importar(restaurada, arquivo, { senha: "senha fictícia do arquivo" });
+  await aguardar(() => restaurada.locator('[data-modulo="decisoes"]').isChecked().then((m) => !m), "módulo oculto depois da restauração");
+  checar(true, "backup cifrado repõe preferências de módulos em perfil limpo");
+  await ir(p, "#/diario/novo");
+  await p.waitForSelector("#c-texto");
+  await p.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    window.restaurarGravacao = () => { IDBObjectStore.prototype.put = put; };
+    IDBObjectStore.prototype.put = function (...args) {
+      if (this.name === "rascunhos") throw new DOMException("Falha fictícia", "QuotaExceededError");
+      return put.apply(this, args);
+    };
+  });
+  await p.fill("#c-texto", "Texto fictício ainda em edição");
+  await ir(p, "#/ajustes");
+  await p.waitForSelector("text=O texto continua no formulário");
+  checar((await p.inputValue("#c-texto")) === "Texto fictício ainda em edição", "cota esgotada mantém texto ao tentar navegar");
+  await p.evaluate(() => window.restaurarGravacao());
+  await ir(p, "#/ajustes"); await p.waitForSelector("[data-exportar]");
+  const rascunhos = await bruto(p, "rascunhos");
+  checar(rascunhos.length === 1 && !!rascunhos[0].cifra, "retomada guarda o rascunho cifrado");
+  await destino.close(); await c.close(); await s.fechar();
+}
 await navegador.close();
 encerrar("Migração");

@@ -14,7 +14,7 @@ import { telaCofre, telaCriarCofre, telaRecuperar, telaTrancada } from "./telas/
 import { telaLista, telaNovo, telaEditar, telaVer, telaSub, LISTAS } from "./telas/modulo.js";
 import { telaLinha } from "./telas/linha.js";
 import { telaRevisoes, telaNovaRevisao, telaVerRevisao } from "./telas/revisoes.js";
-import { esc, icone, simbolo, cabecalhoVoltar, topo } from "./ui.js";
+import { aviso, esc, icone, simbolo, cabecalhoVoltar, topo } from "./ui.js";
 
 const EM_MOLDURA = window.top !== window;
 const TRANCA_MS = 5 * 60 * 1000;
@@ -80,7 +80,13 @@ async function mostrar() {
 
   try {
     // Sair de um formulário pelo botão Voltar não perde o texto: ele vira rascunho antes da troca.
-    await guardarRascunhoAgora().catch(() => {});
+    try { await guardarRascunhoAgora(); } catch {
+      if (minha === navegacao) {
+        if (rotaAtual !== null) history.replaceState(null, "", rotaAtual);
+        aviso("Não foi possível guardar o rascunho. O texto continua no formulário.", "danger");
+      }
+      return;
+    }
     const [conteudo, cofre, mods] = await Promise.all([carregarConteudo(), dados.estadoCofre(), visiveis()]);
     if (minha !== navegacao) return;
     esquecerFormulario();
@@ -106,8 +112,8 @@ async function mostrar() {
   } catch (erro) {
     if (minha !== navegacao) return;
     if (erro instanceof dados.ErroTrancado) { rotaAtual = null; return mostrar(); }
-    console.error(erro);
-    main.innerHTML = `<section class="ren-card"><h1>Algo deu errado</h1><p>${esc(erro.message || erro)}</p><p>Seus dados não foram alterados.</p><p><a href="#/">Voltar ao início</a> ou <a href="#/ajuda">Quando buscar ajuda</a></p></section>`;
+    main.innerHTML = `<section class="ren-card"><h1>Algo deu errado</h1><p>Não foi possível abrir esta tela. Tente novamente.</p><div class="ren-actions"><button type="button" class="ren-button" data-tentar>Tentar novamente</button><a href="#/">Voltar ao início</a><a href="#/ajuda">Quando buscar ajuda</a></div></section>`;
+    main.querySelector("[data-tentar]").addEventListener("click", mostrar);
   }
 }
 

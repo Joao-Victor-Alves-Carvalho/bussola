@@ -10,24 +10,24 @@
 // O nome continua "bussola" porque é a identidade técnica da instalação, não a marca.
 // Já publicados: 1 (fase 1) e 2 (isolamento de caches). Nunca volte a um número anterior.
 
-const VERSAO = 3;
+const VERSAO = 4;
 const PREFIXO_CACHE = "bussola-v";
 const CACHE = PREFIXO_CACHE + VERSAO;
 const ESSENCIAIS = {
-  "app/backup.js": "12c3cd4ca03c77555d721363a61d14a71b353dbab4694c72163419e58e2a01d1",
+  "app/backup.js": "18dfdc40360ac5d560f5c45a7257ecb1b08cca26b9f3e81684c875c73c9f78bb",
   "app/cofre.js": "70641ce8f5af06a879ab16f3bb53ee1436195c039ad9327c202f00518712b248",
   "app/conteudo.js": "0c56b14b880789c7f2a4cad11c243e1eeb897f8d7d15f5ac245048c2be7539d6",
-  "app/dados.js": "3f2e11e78b48db0d0e20a4dda3f445b5a7a40b34a5f53a4916d16b3f25bf732f",
+  "app/dados.js": "1bbd97d24aa19960a7c919f63bf6dd4a3f1350f28c351e90bda8b851f187880d",
   "app/estilo.css": "08b7b8d3dc847717cf5e6dcdb38b15d54dfe3f6126fdce18847457e47c3c8c7a",
   "app/formulario.js": "0b20a8e7865f86903a99ff86e3ead2d77bcfc18a0307e55a4da5a88d3706581d",
   "app/icones.js": "7a2bedd5cca641780eac7dd3aa91dea2ce9ee82afb71cfeca24ece23aaa427d3",
-  "app/main.js": "6133721e596ec399d4195c61f69b53569fa77409c4f67fbdda85cc67cef7618f",
+  "app/main.js": "22a485c1627ac5d8e86a6784daca9538df4f072d6b2a7c902d456bb1529c1671",
   "app/markdown.js": "228029108fb93c0949bf752c53e80642b1d5928941a4012ef2c8ab35dbabb628",
   "app/modulos.js": "7817bd6eedf318e18f72736d5613c9448e8d367883c753c5e20ba713227b3944",
   "app/origem.js": "2c8f0e3a114b11be97cd37e6150a66928b8e9a2f5612a2293ad55d034192c91a",
   "app/registros.js": "3b3468ff738eb92c74552e4b705195386bed021ef3b27a4d2f2bbd35350a1ca0",
   "app/telas/ajuda.js": "bc4e60b9095e31ab5051018a9cca65a32ae21e339b27ba0a53f60a65f4ce95fc",
-  "app/telas/ajustes.js": "a07656d3ffec88c8fe16a385d6b7fdc5bd9d78fe21791f61736e6de8177b2474",
+  "app/telas/ajustes.js": "8e94561df64e2b83acb3b1cab32c7ff621d874e6ca8c97b706c8a119bb5912fe",
   "app/telas/aprender.js": "957698b8af175e15ff4a2800f391ac81d44771f38c9813d0cb8e65b5fd5cf9e1",
   "app/telas/cofre.js": "d3d58653429a97cd0d1d61406cc4559b67ac86c3f63190be8c31f7b4b8049a0e",
   "app/telas/descobrir.js": "f7d1abdca6f22bac60e8040aa9a9608d359d43315c2b67bbe7a66b225f21b84f",
@@ -109,9 +109,14 @@ self.addEventListener("activate", (ev) => {
 
 self.addEventListener("message", (ev) => { if (ev.data === "atualizar") self.skipWaiting(); });
 
-async function responderApp(req, arquivo) {
+async function responderApp(arquivo) {
   const cache = await caches.open(CACHE);
-  return (await cache.match(enderecoDe(arquivo))) || fetch(req);
+  const endereco = enderecoDe(arquivo);
+  const guardado = await cache.match(endereco);
+  if (guardado) return guardado;
+  const resp = await buscarConferido(arquivo);
+  await cache.put(endereco, resp.clone()).catch(() => {});
+  return resp;
 }
 
 // Áudios: o nome é o hash do roteiro, então nunca mudam.
@@ -134,6 +139,6 @@ self.addEventListener("fetch", (ev) => {
   if (req.headers.has("range")) return;
   const caminho = new URL(req.url).pathname.slice(new URL(escopo).pathname.length);
   const arquivo = caminho === "" ? "index.html" : caminho;
-  if (Object.hasOwn(ESSENCIAIS, arquivo)) ev.respondWith(responderApp(req, arquivo));
+  if (Object.hasOwn(ESSENCIAIS, arquivo)) ev.respondWith(responderApp(arquivo));
   else if (caminho.startsWith("audio/")) ev.respondWith(responderAudio(req));
 });

@@ -1,44 +1,77 @@
-# HANDOFF para revisão independente
+# HANDOFF da revisão independente
 
-**Tarefa:** evoluir a Bússola para Mnemosyne. **Branch:** `claude/mnemosyne`, a partir de `a5bf589`.
-**Situação:** pronta para revisão. Sem pull request, sem merge e sem publicação.
+A revisão partiu de `af688719200cbd0656434ef476d7d02e413c6ff7` em `claude/mnemosyne`.
+A Bússola publicada usada nos ensaios é `a5bf589`. O endereço, a hospedagem, a visibilidade e os identificadores técnicos foram preservados.
 
-Leia nesta ordem: [RELATORIO.md](RELATORIO.md), [ARQUITETURA.md](ARQUITETURA.md), [MIGRACAO.md](MIGRACAO.md) e
-[capturas](capturas).
+**Recomendação:** aprovar para revisão em PR. Condicionar a publicação para uso real à origem HTTPS exclusiva,
+à autorização para distribuir os ativos da marca e à validação em iPhone 15 e Galaxy Tab S6 Lite físicos.
 
-## Onde olhar com mais atenção
+## Resultados e correções
 
-1. `app/dados.js`: `salvar`, `converterTudo`, `aplicarPlano` e `apagarDeVez`. Um erro aqui perde dados.
-2. `app/cofre.js`: derivação, dados autenticados, troca de senha e recuperação.
-3. `app/backup.js`: `abrirArquivo` e `planejar`, principalmente as marcas de exclusão no modo Substituir.
-4. `sw.js`: a passagem das versões 1 e 2 para a 3, e a regra de só apagar números menores.
-5. `app/formulario.js` e `app/main.js`: ordem entre rascunho, tranca e troca de tela.
-6. Todo HTML montado com texto do usuário precisa passar por `esc()`.
+- **Bússola e identidade.** `conteudo/` e `dados/` são idênticos aos da base. A suíte cobre biblioteca, lições,
+  práticas, reflexões, progresso e rotas antigas. O verificador confirma a integridade do Renaissance Design
+  0.2.0. Os testes de telas cobrem os modos claro e escuro, alvos de toque e ausência de rolagem lateral.
+- **Módulos.** A suíte cobre Diário, Decisões, Padrões, Identidade, Linha do tempo, Biblioteca e Revisões.
+  Ocultar remove o módulo da navegação e da busca e bloqueia o acesso direto. Os registros continuam no banco e
+  no backup. Uma restauração por **Juntar** recupera as preferências de módulos se o destino ainda não tiver
+  preferências próprias. A conferência indica diferenças de preferências e marcas de exclusão ausentes.
+- **Migração.** O banco v2 acrescenta gavetas. Os testes usam a Bússola real para criar dados fictícios e comparam
+  cada registro depois da atualização. Uma aba antiga bloqueia a migração até ser fechada. Uma falha na abertura
+  do armazenamento permite tentar de novo na mesma aba. Um aborto durante a primeira gravação cifrada reverte
+  toda a conversão. Uma falha de cota ao sair do formulário mantém o texto em edição até ser possível gravar.
+- **Backup e concorrência.** A importação detecta alterações concorrentes de progresso, marcas de exclusão e
+  preferências que seriam gravadas. A conversão confere se a configuração do cofre ainda é a esperada. A suíte
+  cobre backups antigos, arquivos inválidos, senha de arquivo incorreta, repetição de importação, lixeira
+  e restauração em perfil limpo e entre origens diferentes.
+- **Privacidade e offline.** IndexedDB guarda registros e rascunhos cifrados quando o cofre está ligado.
+  Os testes verificam que o conteúdo fictício fica fora do cache, dos erros capturados e das mensagens entre
+  abas. A exportação exige ação e confirmação. A versão cifrada foi conferida sem conteúdo legível. A opção
+  de exportar sem senha cria um arquivo legível por quem tem acesso a ele. Nenhuma integração externa ou com
+  Joi Hub está ativa. O service worker v4 mantém o escopo e a família de caches da Bússola. Quando falta
+  uma entrada, só aceita da rede o arquivo que corresponde à versão ativa.
 
-## Como reproduzir
+## Senha e recuperação
 
-```
-npm test                      # Chromium
-NAVEGADOR=webkit npm test     # WebKit, se instalado; na nuvem roda no GitHub Actions
-npm run capturas
-```
+| Situação | Resultado |
+| --- | --- |
+| Senha incorreta do cofre | A tentativa é recusada. A senha correta continua válida. |
+| Senha esquecida, código atual disponível e banco intacto | O código permite criar outra senha e recuperar os registros locais. Guarde o novo código fora do aparelho. |
+| Senha alterada | A senha anterior e o código anterior deixam de abrir o cofre local. Cada backup existente conserva a própria senha. |
+| Senha e código atuais perdidos, backup acessível | Restaure os registros contidos no arquivo. Alterações posteriores e rascunhos ficam de fora. Confira o arquivo antes de usar **Apagar todos os dados** para recomeçar nesse perfil. |
+| Senha e código atuais perdidos, sem backup acessível | Os registros cifrados do banco ficam irrecuperáveis. Metadados legíveis, como progresso, preferências e marcas de exclusão, podem continuar no banco. |
+| Banco apagado ou navegador reinstalado sem os dados | Só um backup acessível permite restaurar registros. O código abre o cofre associado ao banco original. |
+| Senha do arquivo perdida | O código do cofre não abre o arquivo. Exporte novamente se ainda tiver acesso aos registros originais. |
 
-## Decisões que dependem de João
+O cofre protege os registros armazenados quando fechado e continua opcional na raiz de uma origem exclusiva.
+Recomenda-se oferecê-lo como escolha explícita nesse endereço, explicando recuperação e incentivando o backup cifrado.
+Em origem compartilhada a política atual exige senha para novas escritas. Registros legados continuam legíveis
+até concluir a ativação do cofre. Outros aplicativos da mesma origem compartilham permissões do navegador.
+A conversão não assegura remoção de resíduos antigos do disco. A tranca vale por aba. Se a gravação do rascunho
+falhar, a tentativa de trancar é interrompida para preservar a edição. A validação de privacidade cobre o fluxo
+do aplicativo e não inclui perícia no disco, arquivos temporários do sistema operacional ou o seletor de apps.
 
-1. **Publicar no `github.io` ou esperar a origem exclusiva?** O Core pede origem própria antes do primeiro registro
-   real. Recomendação: fazer a origem exclusiva primeiro. Se publicar antes, só com a senha, que o aplicativo já exige.
-2. **Símbolo e logotipo em repositório público.** Confirmar que pode, ou tornar o repositório privado. Atenção: no plano
-   gratuito do GitHub, o Pages não publica a partir de repositório privado.
-3. **Teste nos aparelhos** antes do merge, com dados fictícios.
+## Execução e limites
 
-## Antes de qualquer merge
+- Chromium: 169/169 verificações com `npm test` e Playwright 1.63.0.
+- WebKit no Linux: 143/143 nos conjuntos de aplicativo e migração. As cinco verificações novas de cache incompleto
+  e cofre offline passaram em execução isolada. O conjunto completo de service worker ainda requer confirmação
+  no CI. O motor encerrou a conexão ou apresentou erro interno em duas execuções locais. Em outra tentativa,
+  aguardou sem concluir uma das transições para o worker novo.
+- A matriz de emulação inclui iPhone 15, Tab S6 Lite e computador. A suíte de service worker corta a rede no
+  servidor local e cobre leitura, fontes, gravação com cofre e releitura depois de recarregar.
+- Ficam pendentes em aparelhos físicos a instalação na tela inicial, o arranque offline pelo ícone, o teclado,
+  o véu no seletor de apps, exportar e reimportar pelo seletor de arquivos, leitores de tela e tempo de
+  desbloqueio. A falha de armazenamento foi injetada no navegador. O teste não mede resistência a perda de energia,
+  limpeza pelo sistema operacional ou perda do aparelho.
+- O volume ensaiado é de cerca de 300 registros. A origem de produção e os cabeçalhos definitivos ainda precisam
+  de validação. O [relatório original](RELATORIO.md) descreve a entrega anterior a esta revisão.
 
-- Exportar um backup da Bússola em cada aparelho. Depois da atualização, o código antigo não abre mais o banco.
-- Conferir com `npm run verificar` se o número do `sw.js` é maior que o publicado.
-- Não restaurar nenhum `sw.js` anterior. O retorno é sempre uma versão nova.
+## Decisões para aprovação
 
-## Para atualizar no renaissance-core (não alterado aqui)
-
-- A pendência sobre a Bússola evoluir para Mnemosyne foi decidida por João neste pedido.
-- O registro de aplicações pode apontar para esta branch e para os identificadores técnicos que continuam `bussola`.
-- Nenhum contrato foi usado ou proposto. O conteúdo íntimo não circula.
+1. Escolher uma origem HTTPS dedicada, por exemplo um subdomínio próprio reservado à Mnemosyne. Manter o endereço
+   atual em paralelo, sem redirecionar, até o aceite por aparelho. Priorizar a publicação só na origem nova, com
+   importação direta de backups da Bússola.
+2. Confirmar a política de cofre opcional nessa origem e a distribuição dos símbolos e logotipos Renaissance
+   no repositório público. A visibilidade e os ativos atuais foram preservados.
+3. Autorizar eventual publicação depois da validação física. Usar o [manual de migração](MIGRACAO.md)
+   para inventariar cada perfil e aparelho, conferir os backups e só depois decidir quando desligar o endereço antigo.

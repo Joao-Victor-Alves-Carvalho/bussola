@@ -81,7 +81,7 @@ revisões, progresso das lições, módulos ocultos, data do último backup e ma
 - Um aplicativo mal-intencionado na mesma origem, rodando junto, pode interferir na página aberta, apagar o banco ou
   trocar o service worker. A solução completa é a origem exclusiva.
 - Registros que já existiam sem cifra podem deixar restos no disco até o navegador reaproveitar o espaço.
-- Sem a senha e sem o código, os registros não voltam. Só um backup resolve.
+- Sem a senha e sem o código, só um backup acessível permite recuperar os registros incluídos nele. Veja o [HANDOFF](HANDOFF.md#senha-e-recuperação).
 - O véu reduz a exposição no seletor de aplicativos, mas quem tira a miniatura é o sistema. Precisa ser conferido no
   aparelho.
 
@@ -94,7 +94,7 @@ ecossistema nesta etapa.
 Formato 2, com contagens e SHA-256 do conteúdo, e cifra opcional com senha própria. Lê também o formato 1, da Bússola.
 
 - O arquivo inteiro é validado antes de qualquer gravação, e a importação acontece em uma transação.
-- **Juntar** (padrão) não altera nada do aparelho. Se um registro for diferente nos dois lados, ficam as duas versões.
+- **Juntar** (padrão) preserva os registros locais. Preferências de módulos são restauradas onde ainda não existem. Se um registro for diferente nos dois lados, ficam as duas versões quando a gaveta permite.
   Importar o mesmo arquivo de novo não duplica.
 - **Substituir** deixa o aparelho como o arquivo. O que só existia aqui vai para a lixeira.
 - **Conferir com um backup** só lê, e diz quantos registros são iguais, diferentes ou faltam.
@@ -106,7 +106,7 @@ O SHA-256 detecta arquivo cortado ou corrompido. Não prova autoria: quem edita 
 - `sw.js` traz a lista de arquivos com o SHA-256 de cada um. Uma versão só instala se tudo bater.
 - Os arquivos do app vêm do cache da própria versão, então nunca se misturam duas versões.
 - A versão nova espera o toque em **Atualizar**. A exceção é a chegada a partir das versões 1 e 2: elas apagariam o
-  cache de quem espera, por isso a 3 assume na hora.
+  cache de quem espera, por isso o novo service worker assume na hora.
 - Só são apagados caches `bussola-v<número>` com número **menor** que o atual.
 
 ## Ferramentas

@@ -4,7 +4,7 @@ import { execSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { servir, RAIZ, versao, abrirNavegador, contexto, checar, secao, encerrar, aguardar, ir, bruto, MOTOR } from "./apoio.mjs";
+import { servir, RAIZ, versao, abrirNavegador, contexto, checar, secao, encerrar, aguardar, ir, bruto, criarSenha, MOTOR } from "./apoio.mjs";
 
 const N = Number(readFileSync(RAIZ + "sw.js", "utf8").match(/const VERSAO = (\d+);/)[1]);
 const ATUAL = `bussola-v${N}`, PROXIMO = `bussola-v${N + 1}`;
@@ -138,6 +138,47 @@ secao("Arquivo trocado no caminho");
   });
   checar(estado === "redundant", "versão com arquivo diferente do esperado não instala", estado);
   await p.reload(); await p.waitForSelector(".cartao-modulo"); checar(true, "a versão atual continua funcionando");
+  await fim(a);
+}
+secao("Cache incompleto e cofre offline")
+{
+  const a = await ambiente(RAIZ), { s, p } = a;
+  const base = s.url + "/bussola/";
+  await p.goto(base + "#/cofre"); await p.waitForSelector("#senha1"); await ativo(p, ATUAL);
+  const senha = "senha fictícia para uso offline";
+  await criarSenha(p, senha);
+
+  const arquivo = "app/versao.js";
+  const url = base + arquivo;
+  await p.evaluate(async ({ nome, url }) => (await caches.open(nome)).delete(url), { nome: ATUAL, url });
+  s.trocas.set("/bussola/" + arquivo, 'export const VERSAO = "outra versão";');
+  const aceito = await p.evaluate((u) => fetch(u).then((r) => r.ok, () => false), url);
+  checar(!aceito, "falta no cache não entrega um arquivo de outra versão");
+  s.trocas.delete("/bussola/" + arquivo);
+  const recuperado = await p.evaluate(async ({ nome, url }) => (await fetch(url)).ok && !!(await (await caches.open(nome)).match(url)), { nome: ATUAL, url });
+  checar(recuperado, "arquivo conferido repõe a entrada ausente");
+
+  s.fora = true;
+  await p.reload(); await p.waitForSelector("#senha");
+  await p.fill("#senha", senha); await p.click("form [type=submit]");
+  await ir(p, "#/diario/novo"); await p.waitForSelector("#c-texto");
+  const marcador = "Entrada fictícia criada com o cofre offline";
+  await p.fill("#c-texto", marcador);
+  await p.click("form.ren-form [type=submit]"); await p.waitForSelector(".registro");
+  const [linha] = await bruto(p, "diario");
+  checar(!!linha?.cifra && !(JSON.stringify(linha).includes(marcador)), "escrita offline persiste cifrada");
+  const vazou = await p.evaluate(async ({ nome, marcador }) => {
+    const cache = await caches.open(nome);
+    for (const pedido of await cache.keys()) {
+      if (pedido.url.includes(marcador) || (await (await cache.match(pedido)).text()).includes(marcador)) return true;
+    }
+    return false;
+  }, { nome: ATUAL, marcador });
+  checar(!vazou && !a.c.erros.some((erro) => erro.includes(marcador)), "registro não aparece no cache nem nos erros capturados");
+  await p.reload(); await p.waitForSelector("#senha");
+  await p.fill("#senha", senha); await p.click("form [type=submit]");
+  await p.waitForSelector(".registro");
+  checar((await p.locator(".corpo").textContent()) === marcador, "cofre relê o registro offline após recarregar");
   await fim(a);
 }
 await navegador.close();

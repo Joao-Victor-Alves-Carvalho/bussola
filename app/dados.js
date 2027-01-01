@@ -61,7 +61,7 @@ const avisar = (evento, dado) => ouvintes[evento].forEach((fn) => fn(dado));
 
 function abrir() {
   if (conexao) return conexao;
-  conexao = new Promise((resolve, reject) => {
+  const abertura = new Promise((resolve, reject) => {
     const pedido = indexedDB.open(NOME_BANCO, VERSAO_BANCO);
     pedido.onupgradeneeded = () => {
       const db = pedido.result;
@@ -78,8 +78,9 @@ function abrir() {
       avisar("bloqueado", false);
       resolve(db);
     };
-    pedido.onerror = () => { conexao = null; reject(pedido.error); };
+    pedido.onerror = () => reject(pedido.error);
   });
+  conexao = abertura.catch((erro) => { conexao = null; throw erro; });
   return conexao;
 }
 
@@ -97,7 +98,7 @@ async function transacao(lojas, modo, fn) {
     let valor, erro;
     tx.oncomplete = () => resolve(valor);
     tx.onabort = () => reject(erro || tx.error || new Error("Gravação cancelada."));
-    Promise.resolve(fn(tx)).then((v) => { valor = v; }, (e) => { erro = e; try { tx.abort(); } catch (_) { reject(e); } });
+    Promise.resolve().then(() => fn(tx)).then((v) => { valor = v; }, (e) => { erro = e; try { tx.abort(); } catch (_) { reject(e); } });
   });
 }
 
@@ -159,17 +160,17 @@ async function doDisco(nome, linha, s = sessao) {
 
 // Lê todas as gavetas íntimas, converte em memória e grava numa transação só, conferindo antes de gravar
 // que nada mudou enquanto a conversão era feita. Ou converte tudo, ou nada.
-async function converterTudo(novaSessao, novoRegistro) {
+async function converterTudo(novaSessao, novoRegistro, anterior, sessaoAnterior) {
   for (let tentativa = 0; tentativa < 5; tentativa++) {
     const linhas = {};
     for (const nome of INTIMAS) linhas[nome] = await linhasDe(nome);
     const prontas = {};
     for (const nome of INTIMAS) {
-      prontas[nome] = await Promise.all(linhas[nome].map(async (l) => paraDisco(nome, await doDisco(nome, l), novaSessao)));
+      prontas[nome] = await Promise.all(linhas[nome].map(async (l) => paraDisco(nome, await doDisco(nome, l, sessaoAnterior), novaSessao)));
     }
     const ok = await transacao([...INTIMAS, "ajustes"], "readwrite", async (tx) => {
       const atual = await esperar(tx.objectStore("ajustes").get("cofre"));
-      if ((atual?.id || null) !== (registroCofre?.id || null)) throw new ErroCofreMudou();
+      if (JSON.stringify(atual || null) !== JSON.stringify(anterior)) throw new ErroCofreMudou();
       for (const nome of INTIMAS) {
         const agora = await esperar(tx.objectStore(nome).getAll());
         if (JSON.stringify(agora) !== JSON.stringify(linhas[nome])) return false;
@@ -194,7 +195,7 @@ export async function ligarCofre(senha) {
   await reconhecerCofre();
   if (registroCofre) throw new ErroCofreMudou();
   const novo = await criarCofre(senha, novoId());
-  await converterTudo(novo.sessao, novo.registro);
+  await converterTudo(novo.sessao, novo.registro, null, null);
   pedirPersistencia();
   return novo.codigo;
 }
@@ -202,7 +203,7 @@ export async function ligarCofre(senha) {
 export async function desligarCofre(senha) {
   if (ehOrigemCompartilhada()) throw new ErroPrecisaCofre();
   await destrancar(senha);
-  if (registroCofre) await converterTudo(null, null);
+  if (registroCofre) await converterTudo(null, null, registroCofre, sessao);
 }
 
 export async function mudarSenha(quem, senhaNova) {
@@ -248,9 +249,9 @@ export async function listar(nome) {
 
 // ---------- Gravação ----------
 
-async function conferirCofre(tx) {
+async function conferirCofre(tx, sessaoDaGravacao) {
   const c = await esperar(tx.objectStore("ajustes").get("cofre"));
-  if ((c?.id || null) !== (sessao?.id || null)) throw sessao || !registroCofre ? new ErroCofreMudou() : new ErroTrancado();
+  if (sessaoDaGravacao !== sessao || (c?.id || null) !== (sessaoDaGravacao?.id || null)) throw sessao || !registroCofre ? new ErroCofreMudou() : new ErroTrancado();
 }
 
 async function exigirEscrita(nome) {
@@ -271,9 +272,10 @@ export async function salvar(nome, registro, { novo = false, rascunho = null } =
   await exigirEscrita(nome);
   const campo = LOJAS[nome];
   const pronto = { ...registro, rev: (registro.rev || 0) + 1, atualizadoEm: new Date().toISOString() };
-  const linha = await paraDisco(nome, pronto);
+  const sessaoDaGravacao = sessao;
+  const linha = await paraDisco(nome, pronto, sessaoDaGravacao);
   const conflito = await transacao([nome, "ajustes", "rascunhos"], "readwrite", async (tx) => {
-    await conferirCofre(tx);
+    await conferirCofre(tx, sessaoDaGravacao);
     const atual = await esperar(tx.objectStore(nome).get(registro[campo]));
     if (novo ? atual : (!atual || (atual.rev || 0) !== (registro.rev || 0))) return { atual: atual || null };
     tx.objectStore(nome).put(linha);
@@ -288,9 +290,10 @@ export async function salvar(nome, registro, { novo = false, rascunho = null } =
 
 export async function salvarRascunho(id, valores) {
   await exigirEscrita("rascunhos");
-  const linha = await paraDisco("rascunhos", { id, em: new Date().toISOString(), valores });
+  const sessaoDaGravacao = sessao;
+  const linha = await paraDisco("rascunhos", { id, em: new Date().toISOString(), valores }, sessaoDaGravacao);
   await transacao(["rascunhos", "ajustes"], "readwrite", async (tx) => {
-    await conferirCofre(tx);
+    await conferirCofre(tx, sessaoDaGravacao);
     tx.objectStore("rascunhos").put(linha);
   });
 }
@@ -330,18 +333,30 @@ export async function apagarTudo() {
 }
 
 // Aplica um plano de importação (backup.js) de uma vez, se o banco ainda estiver como quando foi lido.
-export async function aplicarPlano(plano, lidos) {
+export async function aplicarPlano(plano, lidos, lapides, modulos) {
   if (plano.gravar.some((g) => INTIMAS.includes(g.nome))) await exigirEscrita("diario");
-  const prontos = await Promise.all(plano.gravar.map(async (g) => ({ nome: g.nome, linha: await paraDisco(g.nome, g.registro) })));
+  const sessaoDaGravacao = sessao;
+  const prontos = await Promise.all(plano.gravar.map(async (g) => ({
+    nome: g.nome, linha: await paraDisco(g.nome, g.registro, sessaoDaGravacao)
+  })));
   const nomes = [...DE_BACKUP, "ajustes", "lapides"];
   await transacao(nomes, "readwrite", async (tx) => {
-    await conferirCofre(tx);
+    await conferirCofre(tx, sessaoDaGravacao);
+    const marcasAtuais = await esperar(tx.objectStore("lapides").getAll());
+    const modulosAtuais = await esperar(tx.objectStore("ajustes").get("modulos"));
+    const mudou = () => new Error("Os dados mudaram em outra aba durante a importação. Tente de novo.");
+    if (JSON.stringify(marcasAtuais) !== JSON.stringify(lapides) ||
+        (plano.ajustes.length && JSON.stringify(modulosAtuais) !== JSON.stringify(modulos))) throw mudou();
     for (const nome of DE_BACKUP) {
       const campo = LOJAS[nome];
       const agora = await esperar(tx.objectStore(nome).getAll());
+      if (nome === "progresso") {
+        if (JSON.stringify(agora) !== JSON.stringify(lidos[nome])) throw mudou();
+        continue;
+      }
       const antes = new Map(lidos[nome].map((r) => [r[campo], r.rev || 0]));
       if (agora.length !== antes.size || agora.some((l) => antes.get(l[campo]) !== (l.rev || 0))) {
-        throw new Error("Os registros mudaram em outra aba durante a importação. Nada foi alterado; tente de novo.");
+        throw mudou();
       }
     }
     for (const { nome, linha } of prontos) tx.objectStore(nome).put(linha);
