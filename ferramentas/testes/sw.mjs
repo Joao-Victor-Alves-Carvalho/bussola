@@ -17,11 +17,11 @@ function futura() {
   execSync("node ferramentas/carimbar-sw.mjs --nova", { cwd: d });
   return d;
 }
+const ALHEIOS = { "alexandria-dados-v1": "livros", "workbox-precache-v2-x": "outro", "bussola-teste-preview": "parecido", "bussola-v3-copia": "parecido" };
 const ALEX = {
   "/alexandria/": `<!doctype html><meta charset="utf-8"><title>A</title><h1 id="ok">Alexandria</h1><script>navigator.serviceWorker.register("sw.js")</script>`,
-  "/alexandria/sw.js": `const C="alexandria-shell-v3";self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./"])));self.skipWaiting()});self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>e.respondWith(caches.open(C).then(c=>c.match(e.request)).then(r=>r||fetch(e.request))));`
+  "/alexandria/sw.js": `const C="alexandria-shell-v3";self.addEventListener("install",e=>{e.waitUntil(Promise.all([caches.open(C).then(c=>c.addAll(["./"])),...Object.entries(${JSON.stringify(ALHEIOS)}).map(async([n,v])=>(await caches.open(n)).put("/x/"+n,new Response(v)))]));self.skipWaiting()});self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>e.respondWith(caches.open(C).then(c=>c.match(e.request)).then(r=>r||fetch(e.request))));`
 };
-const ALHEIOS = { "alexandria-dados-v1": "livros", "workbox-precache-v2-x": "outro", "bussola-teste-preview": "parecido", "bussola-v3-copia": "parecido" };
 
 const navegador = await abrirNavegador();
 async function ambiente(pasta) {
@@ -36,7 +36,6 @@ const ativo = (p, cache) => aguardar(async () => p.evaluate(async (c) => {
   const r = await navigator.serviceWorker.getRegistration();
   return r?.active?.state === "activated" && !!navigator.serviceWorker.controller && (await caches.has(c));
 }, cache), "worker ativo com " + cache);
-const criarAlheios = (p) => p.evaluate(async (a) => { for (const [n, v] of Object.entries(a)) await (await caches.open(n)).put("/x/" + n, new Response(v)); }, ALHEIOS);
 const foto = (p) => p.evaluate(async () => {
   const f = {};
   for (const n of (await caches.keys()).sort()) { if (/^bussola-v\d+$/.test(n)) continue; const c = await caches.open(n); f[n] = {}; for (const r of await c.keys()) f[n][r.url] = await (await c.match(r)).text(); }
@@ -46,11 +45,29 @@ async function conferirAlheios(p, antes) {
   const depois = await foto(p);
   checar(depois === antes, "caches de outros aplicativos intactos, inclusive nomes parecidos", `antes ${antes} / depois ${depois}`);
 }
+// Os caches alheios são criados pelo service worker do outro app, como na vida real. A foto é tirada de uma segunda
+// página, depois de fechar a primeira: prova que eles já estavam estáveis antes de a Mnemosyne entrar.
 async function alexandria(c, s) {
   const p = await c.newPage(); await p.goto(s.url + "/alexandria/"); await p.evaluate(() => navigator.serviceWorker.ready);
-  await aguardar(async () => (await nomes(p)).includes("alexandria-shell-v3"), "cache da Alexandria"); await criarAlheios(p); const f = await foto(p); await p.close(); return f;
+  await p.close();
+  const q = await c.newPage(); await q.goto(s.url + "/alexandria/"); const f = await foto(q); await q.close();
+  const vazios = Object.entries(JSON.parse(f)).filter(([, e]) => !Object.keys(e).length);
+  if (Object.keys(JSON.parse(f)).length !== 5 || vazios.length) throw new Error("preparação instável: " + f);
+  return f;
 }
 const versaoNaTela = async (p) => { await ir(p, "#/mais"); await ir(p, "#/ajustes"); await p.waitForSelector("#modulos"); return (await p.locator("text=/^Mnemosyne \\d/").textContent()).trim(); };
+
+secao("Controle: o que o motor faz sem a Mnemosyne");
+{
+  // Registro do comportamento do motor, e não uma verificação do app.
+  const s = await servir({ "/vazio/": RAIZ }); s.trocas.set("/", "<!doctype html><title>x</title>");
+  const c = await contexto(navegador);
+  const p = await c.newPage(); await p.goto(s.url + "/");
+  await p.evaluate(async () => (await caches.open("outro")).put("/x", new Response("y"))); await p.close();
+  const q = await c.newPage(); await q.goto(s.url + "/"); const f = JSON.parse(await foto(q));
+  console.log(`info  cache gravado por uma página que fecha em seguida: ${Object.keys(f.outro || {}).length ? "permanece" : "perde as entradas"}`);
+  await c.close(); await s.fechar();
+}
 
 secao("Instalação nova, ao lado de outros aplicativos");
 {
