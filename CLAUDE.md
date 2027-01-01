@@ -21,6 +21,8 @@ A especificação original fica com o usuário (tem dados pessoais e não vai pa
 - Arquivo novo em `app/`: acrescente em `ESSENCIAIS` no `sw.js` (senão não funciona offline).
 - Nada de analytics, CDNs ou chamadas externas no app. Tudo local.
 - Antes do commit: `node ferramentas/testar.mjs` (Playwright já vem instalado no ambiente).
+- Service worker: a origem do GitHub Pages é dividida com outros apps (ex.: Alexandria). O `sw.js` só pode ler, gravar e apagar caches `bussola-v<número>`.
+  Ao mudar o `sw.js`, aumente esse número e rode `node ferramentas/testar-sw.mjs`.
 
 ## Áudio (fase 2)
 - Mesmo modelo da Jornada: o roteiro (`# Narração`) é gerado uma única vez em `audio/<hash>.mp3`, e o hash considera roteiro, voz e ajustes. Só gera o que for novo ou tiver mudado. Antes de gerar em lote, mostrar a estimativa de caracteres.
