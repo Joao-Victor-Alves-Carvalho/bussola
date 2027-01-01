@@ -1,43 +1,44 @@
-# Bússola
+# Mnemosyne
 
-App pessoal de autoconhecimento e desenvolvimento pessoal. É educativo, não faz diagnóstico e não substitui psicólogo.
+Memória pessoal e autoconhecimento: diário, decisões, padrões, identidade, linha do tempo, revisões e uma biblioteca
+educativa. Faz parte do ecossistema pessoal Renaissance e nasceu como **Bússola**, nome que continua no repositório, no
+endereço e nos identificadores técnicos.
 
-Quatro pilares: **Aprender** (trilhas de lições em texto e áudio), **Se observar** (check-in, diário e padrões), **Praticar** (exercícios guiados e apostas pequenas) e **Descobrir** (biblioteca de conceitos da psicologia).
+É um espaço de registro. Não faz diagnóstico, não classifica a personalidade, não usa IA e não substitui psicólogo.
 
 ## Como funciona
 
-- **PWA local-first**, em HTML, CSS e JavaScript puros, sem framework e sem build. Funciona offline e pode ser instalado na tela inicial.
-- **Dados pessoais** (diário, check-ins, progresso) ficam só no dispositivo, em IndexedDB. Não há nuvem, conta, analytics nem rastreamento. O backup é exportado e importado em JSON, em *Ajustes*.
-- **Conteúdo** separado do código: cada lição é um arquivo Markdown em `conteudo/`, convertido em `dados/conteudo.json`. Esse arquivo pode ser reaproveitado por outros projetos, como a Joy.
+- **PWA** em HTML, CSS e JavaScript puros, sem framework e sem compilação. Funciona sem internet.
+- **Os dados ficam só no aparelho.** Não há conta, nuvem, estatísticas nem rastreamento, e nenhum outro aplicativo é
+  atendido. Aparelhos não se sincronizam: o backup, em *Mais › Ajustes*, é o caminho.
+- **Em endereço dividido com outros aplicativos**, como o GitHub Pages, é preciso criar uma senha antes de escrever. Os
+  registros são cifrados no aparelho.
+- **Módulos** podem ser ocultados e reativados sem perder nada.
 
-## Estrutura
+## Documentos
 
-```
-index.html, sw.js, manifest.webmanifest
-app/            código do app (main.js, dados.js, conteudo.js, markdown.js, ui.js, estilo.css)
-app/telas/      uma tela por arquivo
-conteudo/       trilhas e lições em Markdown (fonte)
-dados/          conteudo.json gerado (não editar à mão)
-ferramentas/    scripts: montar conteúdo, testar, gerar ícones
-imagens/        ícones
-```
+- [Arquitetura](docs/ARQUITETURA.md): módulos, dados, proteção e limites
+- [Manual de migração](docs/MIGRACAO.md): da Bússola, e o plano para endereço exclusivo
+- [Relatório](docs/RELATORIO.md): o que foi feito e testado
+- [Capturas](docs/capturas), com dados fictícios
+- [HANDOFF](docs/HANDOFF.md): resumo para a revisão independente
 
 ## Comandos
 
 ```
-node ferramentas/montar-conteudo.mjs   # depois de editar algo em conteudo/
-python3 -m http.server 8000            # abrir em http://localhost:8000
-node ferramentas/testar.mjs            # teste no navegador (Playwright)
+npm run servir              # http://localhost:8000
+npm test                    # verificações e testes (Playwright com Chromium)
+NAVEGADOR=webkit npm test   # o mesmo, no motor WebKit
+npm run conteudo            # depois de editar conteudo/
+npm run carimbar            # depois de mudar qualquer arquivo do app
 ```
 
-## Fases
+O service worker serve os arquivos do cache. Ao desenvolver, carimbe de novo ou use uma janela anônima.
 
-1. **Fundação** (feita): estrutura, navegação, Trilha 1 em texto, ajuda, backup e modo offline.
-2. Áudio: narração com o ElevenLabs gerada uma única vez e player.
-3. Se observar: check-in, diário com tags e gráficos.
-4. Praticar e Descobrir: exercícios, apostas pequenas, biblioteca e sugestões por regras.
-5. Trilhas 2 e 3.
-6. Futuro: IA pontual e integração com a Joy.
+## Identidade
+
+`renaissance/` é uma cópia do Renaissance Design System 0.2.0, feita pelo script oficial. O símbolo e o logotipo têm
+direitos reservados. As fontes seguem a licença OFL, incluída na pasta.
 
 ## Quando buscar ajuda
 

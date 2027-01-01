@@ -1,8 +1,17 @@
-# Bússola: como trabalhar neste projeto
+# Mnemosyne (antes Bússola): como trabalhar neste projeto
 
-App pessoal de autoconhecimento (PWA local-first, GitHub Pages). Idioma do usuário: português do Brasil.
+App pessoal de memória e autoconhecimento (PWA local-first, GitHub Pages). Idioma do usuário: português do Brasil.
 Projeto independente da Jornada do Herói: **não misture os dois repositórios**. Só ideias podem ser reaproveitadas.
-A especificação original fica com o usuário (tem dados pessoais e não vai para o repositório). As fases estão no README.
+Leia `docs/ARQUITETURA.md` antes de mudar dados, senha, backup ou service worker.
+Este repositório é público. A especificação original do usuário tem dados pessoais e não vai para cá.
+
+## Regras que não se quebram
+- Nunca use dados reais em testes, capturas, documentos ou commits. Agentes não leem o diário nem backups reais.
+- Nada de diagnóstico, classificação automática, IA, metas obrigatórias ou notificações de cobrança.
+- Nenhum outro aplicativo pesquisa ou lê registros. O aviso entre abas não leva conteúdo.
+- Não mude o nome do banco (`bussola`), dos caches (`bussola-v<n>`), nem o endereço, `start_url` e `scope`.
+- Mudança de endereço só com o plano de `docs/MIGRACAO.md` e a aprovação do usuário.
+- Merge e publicação só com autorização explícita.
 
 ## Regras de conteúdo
 - Tom acolhedor, direto e sem jargão, como um amigo que estudou o assunto.
@@ -14,15 +23,19 @@ A especificação original fica com o usuário (tem dados pessoais e não vai pa
 ## Nova lição
 1. Crie `conteudo/trilhas/<pasta>/<NN-nome>.md` no formato descrito no topo de `ferramentas/montar-conteudo.mjs`.
    Use de 3 a 5 sinais e de 1 a 3 perguntas. O texto deve ter de 5 a 10 minutos de leitura (a duração é calculada sozinha).
-2. Rode `node ferramentas/montar-conteudo.mjs`. Ele valida tudo e gera `dados/conteudo.json` (commite os dois).
+2. Rode `npm run conteudo` e `npm run carimbar`. O primeiro valida e gera `dados/conteudo.json` (commite os dois).
 
 ## Código
-- Sem framework e sem build: módulos ES em `app/`. Os dados pessoais passam só por `app/dados.js` (IndexedDB), e a interface não acessa o banco direto.
-- Arquivo novo em `app/`: acrescente em `ESSENCIAIS` no `sw.js` (senão não funciona offline).
-- Nada de analytics, CDNs ou chamadas externas no app. Tudo local.
-- Antes do commit: `node ferramentas/testar.mjs` (Playwright já vem instalado no ambiente).
-- Service worker: a origem do GitHub Pages é dividida com outros apps (ex.: Alexandria). O `sw.js` só pode ler, gravar e apagar caches `bussola-v<número>`.
-  Ao mudar o `sw.js`, aumente esse número e rode `node ferramentas/testar-sw.mjs`.
+- Sem framework e sem build: módulos ES em `app/`. Os dados passam só por `app/dados.js`; as telas não acessam o banco.
+- Campo ou módulo novo: descreva em `app/modulos.js`. Gaveta nova: aumente `VERSAO_BANCO`, só acrescente, e cubra em
+  `ferramentas/testes/migracao.mjs`. Conteúdo íntimo entra em `INTIMAS`.
+- Todo texto do usuário passa por `esc()` antes de virar HTML.
+- Visual: classes `ren-*`. `renaissance/` não se edita; atualize pelo script do renaissance-design.
+- Nada de analytics, CDNs ou chamadas externas. Tudo local.
+- Depois de mudar qualquer arquivo do app: `npm run carimbar`. Antes do commit: `npm test`.
+- Service worker: a origem do GitHub Pages é dividida com outros apps. O `sw.js` só pode ler, gravar e apagar caches
+  `bussola-v<número>`, e só apaga números menores. Uma vez por publicação: `npm run carimbar -- --nova`.
+  **Nunca** restaure um `sw.js` anterior; a correção é sempre uma versão nova.
 
 ## Áudio (fase 2)
 - Mesmo modelo da Jornada: o roteiro (`# Narração`) é gerado uma única vez em `audio/<hash>.mp3`, e o hash considera roteiro, voz e ajustes. Só gera o que for novo ou tiver mudado. Antes de gerar em lote, mostrar a estimativa de caracteres.
