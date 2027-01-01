@@ -22,6 +22,10 @@ jobs:
         with:
           node-version: 22
       - run: npm install -g playwright@1.63.0
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.63.0-${{ matrix.navegador }}
       - run: npx playwright@1.63.0 install --with-deps ${{ matrix.navegador }}
       - run: npm test
         env:
