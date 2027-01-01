@@ -1,8 +1,10 @@
-// Pilar Aprender: lista de trilhas, uma trilha e a lição.
+// Biblioteca de autoconhecimento: índice, trilhas, uma trilha e a lição.
 import { markdownParaHtml, inline } from "../markdown.js";
 import { NIVEIS_EVIDENCIA } from "../conteudo.js";
 import * as dados from "../dados.js";
-import { esc, icone, aviso, dataCurta, cabecalhoVoltar } from "../ui.js";
+import { esc, icone, aviso, dataCurta, cabecalhoVoltar, topo, paragrafos, notaHtml } from "../ui.js";
+import { acompanhar, guardarRascunhoAgora } from "../formulario.js";
+import { visiveis } from "../modulos.js";
 
 async function progressoPorLicao() {
   const mapa = {};
@@ -11,32 +13,46 @@ async function progressoPorLicao() {
 }
 
 function barra(feitas, total) {
-  const pct = total ? Math.round((feitas / total) * 100) : 0;
-  return `<div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${feitas}" aria-label="${feitas} de ${total} lições concluídas"><span style="width:${pct}%"></span></div>`;
+  return `<progress class="barra" max="${total}" value="${feitas}" aria-label="${feitas} de ${total} lições concluídas"></progress>`;
+}
+
+export async function telaBiblioteca({ conteudo }) {
+  const prog = await progressoPorLicao();
+  const todas = conteudo.trilhas.flatMap((t) => t.licoes);
+  const feitas = todas.filter((id) => prog[id]?.concluidaEm).length;
+  const item = (href, ic, nome, texto) => `<a class="ren-card ren-card--link cartao-modulo" href="${href}">${icone(ic)}<h3>${nome}</h3><p class="ren-small ren-muted">${texto}</p></a>`;
+  return {
+    titulo: "Biblioteca",
+    html: `${topo({ titulo: "Biblioteca", intro: "Conteúdo educativo sobre autoconhecimento, com o nível de evidência de cada ideia." })}
+      <div class="ren-grid">${item("#/aprender", "lista", "Trilhas", `Lições de 5 a 10 minutos. ${feitas} de ${todas.length} concluídas.`)}
+      ${item("#/praticar", "confirmar", "Práticas", "Os exercícios sugeridos nas lições.")}
+      ${item("#/descobrir", "mapa", "Conceitos", "Ideias da psicologia que têm nome.")}</div>
+      <p class="lembrete">Conteúdo educativo, nunca um diagnóstico. Veja também <a href="#/ajuda">Quando buscar ajuda</a>.</p>`
+  };
 }
 
 export async function telaTrilhas({ conteudo }) {
   const prog = await progressoPorLicao();
   const cartoes = conteudo.trilhas.map((t) => {
     if (t.status !== "disponivel") {
-      return `<div class="cartao trilha bloqueada">
+      return `<div class="ren-card trilha">
         <p class="sobretitulo">Trilha ${t.ordem} · em breve</p>
         <h2>${esc(t.titulo)}</h2>
         <p>${inline(t.descricao)}</p>
       </div>`;
     }
     const feitas = t.licoes.filter((id) => prog[id]?.concluidaEm).length;
-    return `<a class="cartao trilha" href="#/aprender/${t.id}">
+    return `<a class="ren-card ren-card--link trilha" href="#/aprender/${t.id}">
       <p class="sobretitulo">Trilha ${t.ordem} · ${t.licoes.length} lições</p>
       <h2>${esc(t.titulo)}</h2>
       <p>${inline(t.descricao)}</p>
       ${barra(feitas, t.licoes.length)}
-      <p class="pequeno">${feitas} de ${t.licoes.length} concluídas</p>
+      <p class="ren-small ren-muted">${feitas} de ${t.licoes.length} concluídas</p>
     </a>`;
   }).join("");
   return {
-    titulo: "Aprender",
-    html: `<header class="topo-tela"><p class="sobretitulo">Pilar</p><h1>Aprender</h1>
+    titulo: "Trilhas",
+    html: `${cabecalhoVoltar("#/biblioteca", "Biblioteca")}<header class="topo-tela"><h1>Trilhas</h1>
       <p class="intro">Lições curtas, de 5 a 10 minutos, organizadas em trilhas. Leia no seu ritmo.</p></header>
       <div class="lista">${cartoes}</div>`
   };
@@ -50,9 +66,9 @@ export async function telaTrilha({ params: [id], conteudo }) {
     const l = conteudo.licoes[lid];
     const feita = !!prog[lid]?.concluidaEm;
     return `<li><a class="item-licao${feita ? " feita" : ""}" href="#/licao/${l.id}">
-      <span class="numero">${feita ? icone("check") : l.ordem}</span>
-      <span class="texto"><strong>${esc(l.titulo)}</strong><span class="pequeno">~${l.duracaoMin} min de leitura${feita ? " · concluída" : ""}</span></span>
-      ${icone("seguir", "icone seta")}
+      <span class="numero">${feita ? icone("confirmar") : l.ordem}</span>
+      <span class="texto"><strong>${esc(l.titulo)}</strong><span class="ren-small ren-muted">~${l.duracaoMin} min de leitura${feita ? " · concluída" : ""}</span></span>
+      ${icone("avancar")}
     </a></li>`;
   }).join("");
   const planejadas = t.planejadas.length
@@ -77,7 +93,12 @@ export async function telaLicao({ params: [id], conteudo }) {
   const proxima = conteudo.licoes[t.licoes[idx + 1]];
   await dados.registrarAbertura(l);
   const prog = await dados.obter("progresso", l.id);
-  const reflexoes = await dados.reflexoesDaLicao(l.id);
+  const cofre = await dados.estadoCofre();
+  const podeEscrever = cofre.aberto && !cofre.precisaCriar;
+  const reflexoes = cofre.aberto ? await dados.reflexoesDaLicao(l.id) : [];
+  const rascunhoId = `licao/${l.id}`;
+  const rascunho = podeEscrever ? (await dados.obter("rascunhos", rascunhoId))?.valores.respostas || [] : [];
+  const diarioVisivel = (await visiveis()).some((m) => m.id === "diario");
   const ev = NIVEIS_EVIDENCIA[l.evidencia];
 
   const perguntas = l.perguntas.map((p, i) => {
@@ -85,11 +106,11 @@ export async function telaLicao({ params: [id], conteudo }) {
     return `<div class="pergunta" data-i="${i}">
       <p class="enunciado">${inline(p)}</p>
       <div class="respostas">${anteriores.map(respostaHtml).join("")}</div>
-      <details class="responder"><summary>Escrever uma resposta</summary>
-        <label class="oculto" for="r${i}">Sua resposta</label>
-        <textarea id="r${i}" rows="4" placeholder="Escreva com calma. Fica só no seu dispositivo."></textarea>
-        <button class="botao" data-salvar="${i}">Salvar no diário</button>
-      </details>
+      ${podeEscrever ? `<details class="responder" ${rascunho[i] ? "open" : ""}><summary>Escrever uma resposta</summary>
+        <label class="ren-visually-hidden" for="r${i}">Sua resposta</label>
+        <textarea class="ren-input" id="r${i}" rows="4" autocomplete="off" placeholder="Escreva com calma. Fica só neste aparelho.">${esc(rascunho[i] || "")}</textarea>
+        <button class="ren-button ren-button--primary" type="button" data-salvar="${i}">Salvar no diário</button>
+      </details>` : ""}
     </div>`;
   }).join("");
 
@@ -99,7 +120,7 @@ export async function telaLicao({ params: [id], conteudo }) {
         <p class="sobretitulo">Trilha ${t.ordem} · Lição ${l.ordem} de ${t.licoes.length}</p>
         <h1>${esc(l.titulo)}</h1>
         <p class="meta"><span>~${l.duracaoMin} min de leitura</span>
-          <button class="selo selo-${l.evidencia}" data-evidencia aria-expanded="false">Evidência: ${ev.nome}</button></p>
+          <button type="button" class="ren-button ren-button--quiet selo" data-evidencia aria-expanded="false">Evidência: ${ev.nome}</button></p>
         <p class="explica-evidencia" hidden>${ev.explicacao}</p>
       </header>
       <div class="corpo">${markdownParaHtml(l.texto)}</div>
@@ -111,7 +132,8 @@ export async function telaLicao({ params: [id], conteudo }) {
 
       <section class="bloco refletir">
         <h2>Para refletir</h2>
-        ${perguntas}
+        ${cofre.precisaCriar ? notaHtml("warning", "Crie uma senha para responder", "<p>Este endereço é dividido com outros aplicativos. A senha protege o que você escreve.</p>", `<a class="ren-button" href="#/cofre">Criar senha</a>`) : !cofre.aberto ? notaHtml("", "Registros trancados", "<p>Destranque para ver e escrever respostas.</p>", `<a class="ren-button" href="#/">Destrancar</a>`) : ""}
+        ${perguntas}${diarioVisivel ? "" : `<p class="ren-small ren-muted">As respostas ficam guardadas no Diário, que está oculto.</p>`}
       </section>
 
       <section class="bloco pratica">
@@ -127,8 +149,8 @@ export async function telaLicao({ params: [id], conteudo }) {
       <p class="lembrete">Conteúdo educativo, não um diagnóstico. Se algo estiver pesando demais, veja <a href="#/ajuda">Quando buscar ajuda</a>.</p>
 
       <div class="acoes-licao">
-        <button class="botao ${prog?.concluidaEm ? "secundario" : ""}" data-concluir>${prog?.concluidaEm ? icone("check") + " Concluída" : "Marcar como concluída"}</button>
-        ${proxima ? `<a class="botao secundario" href="#/licao/${proxima.id}">Próxima: ${esc(proxima.titulo)} ${icone("seguir")}</a>` : `<a class="botao secundario" href="#/aprender/${t.id}">Voltar à trilha</a>`}
+        <button type="button" class="ren-button ${prog?.concluidaEm ? "" : "ren-button--primary"}" data-concluir>${prog?.concluidaEm ? icone("confirmar") + " Concluída" : "Marcar como concluída"}</button>
+        ${proxima ? `<a class="ren-button" href="#/licao/${proxima.id}">Próxima: ${esc(proxima.titulo)} ${icone("avancar")}</a>` : `<a class="ren-button" href="#/aprender/${t.id}">Voltar à trilha</a>`}
       </div>
     </article>`;
 
@@ -148,10 +170,14 @@ export async function telaLicao({ params: [id], conteudo }) {
       concluir.addEventListener("click", async () => {
         concluida = !concluida;
         await dados.marcarConcluida(l, concluida);
-        concluir.innerHTML = concluida ? icone("check") + " Concluída" : "Marcar como concluída";
-        concluir.classList.toggle("secundario", concluida);
+        concluir.innerHTML = concluida ? icone("confirmar") + " Concluída" : "Marcar como concluída";
+        concluir.classList.toggle("ren-button--primary", !concluida);
         aviso(concluida ? "Lição concluída." : "Marcada como não concluída.");
       });
+
+      const caixas = l.perguntas.map((_, i) => el.querySelector(`#r${i}`));
+      const mexeu = podeEscrever ? acompanhar(rascunhoId, () => ({ respostas: caixas.map((c) => c.value) })) : null;
+      caixas.forEach((c) => c?.addEventListener("input", mexeu));
 
       el.querySelectorAll("[data-salvar]").forEach((botao) => {
         botao.addEventListener("click", async () => {
@@ -159,9 +185,15 @@ export async function telaLicao({ params: [id], conteudo }) {
           const caixa = el.querySelector(`#r${i}`);
           const texto = caixa.value.trim();
           if (!texto) { caixa.focus(); return; }
-          const reg = await dados.salvarReflexao(l, l.perguntas[i], texto);
-          el.querySelector(`.pergunta[data-i="${i}"] .respostas`).insertAdjacentHTML("beforeend", respostaHtml(reg));
-          caixa.value = "";
+          if (botao.getAttribute("aria-busy") === "true") return;
+          botao.setAttribute("aria-busy", "true");
+          try {
+            const reg = await dados.salvarReflexao(l, l.perguntas[i], texto);
+            el.querySelector(`.pergunta[data-i="${i}"] .respostas`).insertAdjacentHTML("beforeend", respostaHtml(reg));
+            caixa.value = "";
+            mexeu();
+            await guardarRascunhoAgora();
+          } catch (e) { aviso(e.message, "danger"); return; } finally { botao.removeAttribute("aria-busy"); }
           botao.closest("details").open = false;
           aviso("Salvo no diário.");
         });
@@ -171,6 +203,5 @@ export async function telaLicao({ params: [id], conteudo }) {
 }
 
 function respostaHtml(r) {
-  const paragrafos = esc(r.texto).split(/\n+/).map((p) => `<p>${p}</p>`).join("");
-  return `<div class="resposta"><p class="pequeno">${dataCurta(r.criadoEm)}</p>${paragrafos}</div>`;
+  return `<div class="resposta"><p class="ren-small ren-muted">${dataCurta(r.criadoEm)}</p>${paragrafos(r.texto)}</div>`;
 }
