@@ -26,5 +26,6 @@ execFileSync(process.execPath, [RAIZ + "ferramentas/montar-conteudo.mjs"], { std
 if (ler("dados/conteudo.json").toString() !== antes) erros.push("dados/conteudo.json estava velho e foi regenerado. Revise e carimbe de novo.");
 
 try { process.stdout.write(execFileSync(process.execPath, [RAIZ + "ferramentas/carimbar-sw.mjs", "--verificar"])); } catch (e) { erros.push("carimbar-sw --verificar falhou"); }
+try { process.stdout.write(execFileSync(process.execPath, [RAIZ + "ferramentas/empacotar.mjs", "--verificar"])); } catch (e) { erros.push("empacotar --verificar falhou"); }
 if (erros.length) { console.error(erros.join("\n")); process.exit(1); }
 console.log(`Identidade ${trava.versao} íntegra, conteúdo em dia, sem chamadas externas.`);

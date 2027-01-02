@@ -9,6 +9,7 @@
     "verificar": "node ferramentas/verificar.mjs",
     "servir": "python3 -m http.server 8000",
     "test": "node ferramentas/verificar.mjs && node ferramentas/testes/todos.mjs",
-    "capturas": "node ferramentas/capturas.mjs"
+    "capturas": "node ferramentas/capturas.mjs",
+    "empacotar": "node ferramentas/empacotar.mjs"
   }
 }
