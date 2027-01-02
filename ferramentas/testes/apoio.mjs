@@ -3,7 +3,7 @@
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { execSync } from "node:child_process";
-import { mkdtempSync, readFileSync, existsSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
 
@@ -44,6 +44,15 @@ export function versao(commit) {
   const pasta = mkdtempSync(join(tmpdir(), "mnemosyne-teste-"));
   execSync(`git -C "${RAIZ}" archive ${commit} | tar -x -C "${pasta}"`, { shell: "/bin/bash" });
   return pasta;
+}
+
+// Uma versão futura: cópia deste código com outro número e uma mudança visível.
+export function futura() {
+  const d = mkdtempSync(join(tmpdir(), "mnemosyne-futura-"));
+  for (const f of ["app", "dados", "renaissance", "ferramentas", "index.html", "manifest.webmanifest", "sw.js"]) cpSync(RAIZ + f, join(d, f), { recursive: true });
+  writeFileSync(join(d, "app/versao.js"), 'export const VERSAO = "9.9.9";\n');
+  execSync("node ferramentas/carimbar-sw.mjs --nova", { cwd: d });
+  return d;
 }
 
 let falhas = 0, total = 0;

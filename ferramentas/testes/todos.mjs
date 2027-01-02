@@ -2,7 +2,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 const AQUI = new URL(".", import.meta.url).pathname;
-const fila = [["aparelhos", "app"], ["modulos", "app"], ["cofre", "app"], ["biblioteca", "app"], ["conflitos", "app"], ["exclusao", "app"], ["tranca", "app"], ["privacidade", "app"], ["", "migracao"], ["", "sw"]]
+const fila = [["aparelhos", "app"], ["modulos", "app"], ["cofre", "app"], ["biblioteca", "app"], ["conflitos", "app"], ["exclusao", "app"], ["tranca", "app"], ["privacidade", "app"], ["", "migracao"], ["", "sw"], ["", "atualizacao"]]
   .filter(([, a]) => existsSync(`${AQUI}${a}.mjs`));
 const resumos = [];
 let falhou = false;

@@ -1,22 +1,11 @@
 // Service worker: isolamento de caches, atualização a partir das versões publicadas, espera e integridade.
 // Simula o GitHub Pages: /bussola/ e uma Alexandria fictícia dividem a origem e a Cache Storage.
-import { execSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { servir, RAIZ, versao, abrirNavegador, contexto, checar, secao, encerrar, aguardar, ir, bruto, criarSenha, MOTOR } from "./apoio.mjs";
+import { readFileSync } from "node:fs";
+import { servir, RAIZ, versao, futura, abrirNavegador, contexto, checar, secao, encerrar, aguardar, ir, bruto, criarSenha, MOTOR } from "./apoio.mjs";
 
 const N = Number(readFileSync(RAIZ + "sw.js", "utf8").match(/const VERSAO = (\d+);/)[1]);
 const ATUAL = `bussola-v${N}`, PROXIMO = `bussola-v${N + 1}`;
 
-// Uma versão futura: cópia deste código com outro número e uma mudança visível.
-function futura() {
-  const d = mkdtempSync(join(tmpdir(), "mnemosyne-futura-"));
-  for (const f of ["app", "dados", "renaissance", "ferramentas", "index.html", "manifest.webmanifest", "sw.js"]) cpSync(RAIZ + f, join(d, f), { recursive: true });
-  writeFileSync(join(d, "app/versao.js"), 'export const VERSAO = "9.9.9";\n');
-  execSync("node ferramentas/carimbar-sw.mjs --nova", { cwd: d });
-  return d;
-}
 const ALHEIOS = { "alexandria-dados-v1": "livros", "workbox-precache-v2-x": "outro", "bussola-teste-preview": "parecido", "bussola-v3-copia": "parecido" };
 const ALEX = {
   "/alexandria/": `<!doctype html><meta charset="utf-8"><title>A</title><h1 id="ok">Alexandria</h1><script>navigator.serviceWorker.register("sw.js")</script>`,
