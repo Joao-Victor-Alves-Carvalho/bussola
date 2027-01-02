@@ -15,7 +15,9 @@ ativo e o cache antigo já tinha sido apagado, mas a tela continuava na versão 
 - **Efeito.** Não havia perda de registros. A pessoa via a versão antiga e podia recarregar.
 - **Correção.** `recarregarApp`, em `app/main.js`, pede a recarga de novo a cada navegação e a cada 3 segundos, até a
   página sair. O rascunho é guardado antes de cada tentativa. Se não der para guardar, a atualização para e o texto fica.
-- **Resultado.** A suíte passou no Chromium no commit `0112d94`. **A confirmação no WebKit ainda está em execução no GitHub Actions.**
+- **Resultado.** No commit `0112d94`, **186/186 no Chromium e 186/186 no WebKit**, em duas execuções de cada
+  ([uma delas](https://github.com/Joao-Victor-Alves-Carvalho/bussola/actions/runs/53266658495)). As duas situações que falhavam foram repetidas 12 vezes por execução no WebKit, 48 ao
+  todo, sem nenhuma falha.
 
 ## 2. Pacote de teste para origem HTTPS exclusiva
 
