@@ -3,6 +3,7 @@ import { carregarConteudo } from "./conteudo.js";
 import * as dados from "./dados.js";
 import { porId, visiveis } from "./modulos.js";
 import { guardarRascunhoAgora, temTextoPendente, esquecerFormulario } from "./formulario.js";
+import { VERSAO } from "./versao.js";
 import { telaInicio } from "./telas/inicio.js";
 import { telaBiblioteca, telaTrilhas, telaTrilha, telaLicao } from "./telas/aprender.js";
 import { telaPraticar } from "./telas/praticar.js";
@@ -141,6 +142,8 @@ dados.aoOcorrer("mudou", () => {
 });
 window.addEventListener("modulos", () => desenharNavegacao("mais"));
 
+if (/teste/.test(VERSAO)) avisoFixo("teste", `<p class="ren-notice__title">Versão de teste</p><p>Use só dados fictícios.</p>`);
+
 // ---------- Tranca e véu ----------
 
 let ocultaDesde = 0;
@@ -177,12 +180,34 @@ window.addEventListener("beforeunload", (ev) => { if (temTextoPendente()) { guar
 
 // ---------- Service worker e atualização ----------
 
+// No WebKit, trocar de tela logo depois de location.reload() cancela a recarga, sem aviso. A página ficaria na versão
+// antiga com o service worker novo. Por isso a recarga é pedida de novo até esta página sair de cena.
+let recarregando = false;
+function recarregarApp() {
+  if (recarregando) return;
+  recarregando = true;
+  let relogio = 0;
+  const parar = () => { recarregando = false; clearInterval(relogio); window.removeEventListener("hashchange", tentar); };
+  async function tentar() {
+    // O que foi digitado depois do toque também vira rascunho. Se não der para guardar, o texto vale mais que a atualização.
+    try { await guardarRascunhoAgora(); } catch (e) {
+      parar();
+      aviso("Não foi possível guardar o rascunho. Salve o texto antes de atualizar.", "danger");
+      return;
+    }
+    location.reload();
+  }
+  window.addEventListener("hashchange", tentar);
+  relogio = setInterval(tentar, 3000);
+  tentar();
+}
+
 function oferecerAtualizacao(registro) {
   const d = avisoFixo("versao", `<p class="ren-notice__title">Há uma versão nova</p><p>Atualize quando for uma boa hora. O que você está escrevendo fica guardado como rascunho.</p><div class="ren-actions nota-acoes"><button class="ren-button" type="button" data-atualizar>Atualizar</button></div>`);
   d.querySelector("button").addEventListener("click", async () => {
     try { await guardarRascunhoAgora(); } catch (e) { return; }
-    if (!registro.waiting) { location.reload(); return; }
-    navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+    if (!registro.waiting) { recarregarApp(); return; }
+    navigator.serviceWorker.addEventListener("controllerchange", recarregarApp, { once: true });
     registro.waiting.postMessage("atualizar");
   });
 }

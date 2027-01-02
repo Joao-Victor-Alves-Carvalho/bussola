@@ -30,3 +30,4 @@ jobs:
       - run: npm test
         env:
           NAVEGADOR: ${{ matrix.navegador }}
+          VEZES: 12

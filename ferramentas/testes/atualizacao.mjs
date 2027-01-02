@@ -44,11 +44,34 @@ async function rodada(preparar) {
   return v === "9.9.9" ? null : `ficou em ${v}; ${estado}; ${linha.slice(-14).join(" | ")}`;
 }
 
+// Texto digitado entre o toque e a recarga.
+async function comTexto() {
+  const s = await servir({ "/": RAIZ });
+  const c = await contexto(navegador, { serviceWorkers: "allow" });
+  const p = await c.newPage();
+  await p.goto(s.url + "/#/diario/novo"); await p.waitForSelector("#c-texto");
+  while (!(await p.evaluate(() => !!navigator.serviceWorker.controller))) await p.waitForTimeout(50);
+  s.pastas["/"] = NOVA;
+  await p.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+  await p.locator("[data-atualizar]").waitFor();
+  await p.evaluate(() => navigator.serviceWorker.addEventListener("controllerchange", () => {
+    const t = document.querySelector("#c-texto"); t.value = "Texto fictício do último instante"; t.dispatchEvent(new Event("input", { bubbles: true }));
+  }));
+  await p.locator("[data-atualizar]").click();
+  await p.waitForSelector("text=Rascunho recuperado");
+  const r = await p.inputValue("#c-texto");
+  await c.close(); await s.fechar();
+  return r;
+}
+
 secao(`Atualizar durante o uso, ${VEZES} vezes cada situação`);
 for (const [nome, preparar] of Object.entries(SITUACOES)) {
-  const r = await Promise.all(Array.from({ length: VEZES }, () => rodada(preparar)));
+  const r = [];
+  while (r.length < VEZES) r.push(...(await Promise.all(Array.from({ length: Math.min(4, VEZES - r.length) }, () => rodada(preparar)))));
   const ruins = r.filter(Boolean);
   checar(!ruins.length, `${nome}: versão nova na tela`, `${ruins.length}/${VEZES} falharam. Primeira: ${ruins[0]}`);
 }
+const texto = await comTexto();
+checar(texto === "Texto fictício do último instante", "texto digitado no instante da troca volta como rascunho", texto);
 await navegador.close();
 encerrar("Atualização");

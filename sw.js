@@ -21,7 +21,7 @@ const ESSENCIAIS = {
   "app/estilo.css": "08b7b8d3dc847717cf5e6dcdb38b15d54dfe3f6126fdce18847457e47c3c8c7a",
   "app/formulario.js": "0b20a8e7865f86903a99ff86e3ead2d77bcfc18a0307e55a4da5a88d3706581d",
   "app/icones.js": "7a2bedd5cca641780eac7dd3aa91dea2ce9ee82afb71cfeca24ece23aaa427d3",
-  "app/main.js": "22a485c1627ac5d8e86a6784daca9538df4f072d6b2a7c902d456bb1529c1671",
+  "app/main.js": "872b3c8203d0063e2fe75ead785ca15aa191af8fbe3c307b920810c67dacbd79",
   "app/markdown.js": "228029108fb93c0949bf752c53e80642b1d5928941a4012ef2c8ab35dbabb628",
   "app/modulos.js": "7817bd6eedf318e18f72736d5613c9448e8d367883c753c5e20ba713227b3944",
   "app/origem.js": "2c8f0e3a114b11be97cd37e6150a66928b8e9a2f5612a2293ad55d034192c91a",
@@ -70,7 +70,11 @@ function numeroDoCache(nome) {
 const enderecoDe = (arquivo) => new URL(arquivo, self.registration.scope).href;
 
 async function buscarConferido(arquivo) {
-  const resp = await fetch(new Request(enderecoDe(arquivo), { cache: "no-store" }));
+  // Algumas hospedagens redirecionam index.html para a pasta. O navegador recusa uma resposta redirecionada ao abrir
+  // a página, por isso o arquivo é pedido pela pasta e a marca de redirecionamento é retirada.
+  const pedido = arquivo === "index.html" ? self.registration.scope : enderecoDe(arquivo);
+  let resp = await fetch(new Request(pedido, { cache: "no-store" }));
+  if (resp.redirected) resp = new Response(await resp.blob(), { status: resp.status, headers: { "content-type": resp.headers.get("content-type") || "" } });
   if (!resp.ok) throw new Error(`${arquivo}: ${resp.status}`);
   const soma = await crypto.subtle.digest("SHA-256", await resp.clone().arrayBuffer());
   const hex = Array.from(new Uint8Array(soma), (b) => b.toString(16).padStart(2, "0")).join("");
