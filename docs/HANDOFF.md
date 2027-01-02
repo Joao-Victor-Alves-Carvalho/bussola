@@ -1,4 +1,40 @@
-# HANDOFF da revisão independente
+# HANDOFF
+
+Três partes: a correção do WebKit e o pacote de teste (mais recente), e depois a revisão independente, que continua
+valendo. **Nada foi publicado, não houve merge e nenhum dado real foi usado.** O endereço atual da Bússola não mudou.
+
+## 1. Falha da execução 53195872490 no WebKit
+
+**Era defeito real do aplicativo.** Ao tocar em **Atualizar**, o app pedia `location.reload()` uma única vez, quando o
+service worker novo assumia. No WebKit, trocar de tela logo depois cancela essa recarga sem avisar. O worker novo ficava
+ativo e o cache antigo já tinha sido apagado, mas a tela continuava na versão antiga até ser recarregada à mão.
+
+- **Evidência.** `ferramentas/testes/atualizacao.mjs` foi enviado antes da correção, no commit `77ba0d5`. No WebKit,
+  sem nenhum toque não houve falha. Com troca de tela logo depois da troca do worker, 1 de 5 falhou: o registro mostra
+  a troca do worker, a navegação 7 ms depois e nenhum `pagehide`. No Chromium não ocorre.
+- **Efeito.** Não havia perda de registros. A pessoa via a versão antiga e podia recarregar.
+- **Correção.** `recarregarApp`, em `app/main.js`, pede a recarga de novo a cada navegação e a cada 3 segundos, até a
+  página sair. O rascunho é guardado antes de cada tentativa. Se não der para guardar, a atualização para e o texto fica.
+- **Resultado.** A suíte passou no Chromium no commit `0112d94`. **A confirmação no WebKit ainda está em execução no GitHub Actions.**
+
+## 2. Pacote de teste para origem HTTPS exclusiva
+
+- Arquivo: [`pacotes/mnemosyne-teste.zip`](../pacotes/mnemosyne-teste.zip), SHA-256 no arquivo ao lado. Instruções e
+  roteiro para os aparelhos: [HOSPEDAGEM-TESTE.md](HOSPEDAGEM-TESTE.md).
+- É gerado por `npm run empacotar`, sempre idêntico para o mesmo código, e `npm run verificar` acusa se ficar velho.
+- **O cofre é opcional** na raiz de uma origem exclusiva. No `github.io` continua obrigatório para escrever. Essa regra
+  não mudou.
+- O pacote se identifica como teste e pede dados fictícios. Traz os cabeçalhos de segurança para Cloudflare Pages e
+  Netlify.
+- **Defeito encontrado ao preparar:** em hospedagem que redireciona `/index.html` para `/`, como o Cloudflare Pages, o
+  app instalado não abria mais (`ERR_FAILED`). Corrigido em `buscarConferido`, no `sw.js`.
+- Os testes do pacote usam HTTPS local com certificado provisório. **A hospedagem real não foi testada.**
+
+Revise primeiro: `recarregarApp` em `app/main.js`, `buscarConferido` em `sw.js` e `ferramentas/empacotar.mjs`.
+
+**Depende de João:** escolher a hospedagem do teste e autorizar essa publicação; depois, testar nos dois aparelhos.
+
+## 3. Revisão independente anterior
 
 A revisão partiu de `af688719200cbd0656434ef476d7d02e413c6ff7` em `claude/mnemosyne`.
 A Bússola publicada usada nos ensaios é `a5bf589`. O endereço, a hospedagem, a visibilidade e os identificadores técnicos foram preservados.
@@ -6,7 +42,7 @@ A Bússola publicada usada nos ensaios é `a5bf589`. O endereço, a hospedagem, 
 **Recomendação:** aprovar para revisão em PR. Condicionar a publicação para uso real à origem HTTPS exclusiva,
 à autorização para distribuir os ativos da marca e à validação em iPhone 15 e Galaxy Tab S6 Lite físicos.
 
-## Resultados e correções
+### Resultados e correções
 
 - **Bússola e identidade.** `conteudo/` e `dados/` são idênticos aos da base. A suíte cobre biblioteca, lições,
   práticas, reflexões, progresso e rotas antigas. O verificador confirma a integridade do Renaissance Design
@@ -30,7 +66,7 @@ A Bússola publicada usada nos ensaios é `a5bf589`. O endereço, a hospedagem, 
   Joi Hub está ativa. O service worker v4 mantém o escopo e a família de caches da Bússola. Quando falta
   uma entrada, só aceita da rede o arquivo que corresponde à versão ativa.
 
-## Senha e recuperação
+### Senha e recuperação
 
 | Situação | Resultado |
 | --- | --- |
@@ -50,7 +86,7 @@ A conversão não assegura remoção de resíduos antigos do disco. A tranca val
 falhar, a tentativa de trancar é interrompida para preservar a edição. A validação de privacidade cobre o fluxo
 do aplicativo e não inclui perícia no disco, arquivos temporários do sistema operacional ou o seletor de apps.
 
-## Execução e limites
+### Execução e limites
 
 - **169/169 em Chromium e 169/169 em WebKit** com Playwright 1.63.0 no GitHub Actions.
   O código executável e os testes foram verificados no commit `8810b0f`.
@@ -67,7 +103,7 @@ do aplicativo e não inclui perícia no disco, arquivos temporários do sistema 
 - O volume ensaiado é de cerca de 300 registros. A origem de produção e os cabeçalhos definitivos ainda precisam
   de validação. O [relatório original](RELATORIO.md) descreve a entrega anterior a esta revisão.
 
-## Decisões para aprovação
+### Decisões para aprovação
 
 1. Escolher uma origem HTTPS dedicada, por exemplo um subdomínio próprio reservado à Mnemosyne. Manter o endereço
    atual em paralelo, sem redirecionar, até o aceite por aparelho. Priorizar a publicação só na origem nova, com

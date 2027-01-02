@@ -32,7 +32,7 @@ Este repositório é público. A especificação original do usuário tem dados 
 - Todo texto do usuário passa por `esc()` antes de virar HTML.
 - Visual: classes `ren-*`. `renaissance/` não se edita; atualize pelo script do renaissance-design.
 - Nada de analytics, CDNs ou chamadas externas. Tudo local.
-- Depois de mudar qualquer arquivo do app: `npm run carimbar`. Antes do commit: `npm test`.
+- Depois de mudar qualquer arquivo do app: `npm run carimbar` e `npm run empacotar`. Antes do commit: `npm test`.
 - Service worker: a origem do GitHub Pages é dividida com outros apps. O `sw.js` só pode ler, gravar e apagar caches
   `bussola-v<número>`, e só apaga números menores. Uma vez por publicação: `npm run carimbar -- --nova`.
   **Nunca** restaure um `sw.js` anterior; a correção é sempre uma versão nova.
