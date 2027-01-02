@@ -3,51 +3,22 @@
 //
 //   node ferramentas/empacotar.mjs             gera o pacote
 //   node ferramentas/empacotar.mjs --verificar falha se o pacote guardado não corresponder ao código
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { crc32 } from "node:zlib";
+import { montarSite } from "./montar-site.mjs";
 
 const RAIZ = new URL("..", import.meta.url).pathname;
 const DESTINO = RAIZ + "pacotes/mnemosyne-teste.zip";
 const obra = mkdtempSync(join(tmpdir(), "mnemosyne-pacote-"));
 const site = join(obra, "site");
 
-// 1. Copia o que o app usa, marca como teste e refaz a lista conferida do service worker.
-for (const f of ["app", "dados", "renaissance", "index.html", "manifest.webmanifest", "sw.js", "ferramentas/carimbar-sw.mjs"]) cpSync(RAIZ + f, join(obra, "fonte", f), { recursive: true });
-const fonte = join(obra, "fonte");
-const versao = readFileSync(join(fonte, "app/versao.js"), "utf8").replace(/VERSAO = "([^"]+)"/, 'VERSAO = "$1-teste"');
-writeFileSync(join(fonte, "app/versao.js"), versao);
-const manifesto = JSON.parse(readFileSync(join(fonte, "manifest.webmanifest"), "utf8"));
-Object.assign(manifesto, { name: "Mnemosyne (teste)", short_name: "Mnemosyne teste" });
-writeFileSync(join(fonte, "manifest.webmanifest"), JSON.stringify(manifesto, null, 2) + "\n");
-execFileSync(process.execPath, [join(fonte, "ferramentas/carimbar-sw.mjs")], { stdio: "ignore" });
-
-// 2. Só entram os arquivos da lista do service worker, ele próprio e as licenças das fontes.
-const sw = readFileSync(join(fonte, "sw.js"), "utf8");
-const lista = [...sw.matchAll(/^ {2}"([^"]+)": "[0-9a-f]{64}"/gm)].map((m) => m[1]);
-const licencas = readdirSync(join(fonte, "renaissance/fonts")).filter((f) => f.endsWith(".txt")).map((f) => "renaissance/fonts/" + f);
-for (const f of ["sw.js", ...lista, ...licencas]) { mkdirSync(dirname(join(site, f)), { recursive: true }); cpSync(join(fonte, f), join(site, f)); }
-
-// 3. Cabeçalhos no formato de Cloudflare Pages e Netlify. A política repete a do index.html e acrescenta o que só vale em cabeçalho.
-const csp = readFileSync(join(fonte, "index.html"), "utf8").match(/Content-Security-Policy" content="([^"]+)"/)[1];
-writeFileSync(join(site, "_headers"), `/*
-  Content-Security-Policy: ${csp}; frame-ancestors 'none'
-  Strict-Transport-Security: max-age=31536000
-  X-Content-Type-Options: nosniff
-  X-Frame-Options: DENY
-  Referrer-Policy: no-referrer
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
-  Cross-Origin-Opener-Policy: same-origin
-  Cross-Origin-Resource-Policy: same-origin
-  X-Robots-Tag: noindex, nofollow
-  Cache-Control: no-cache
-`);
+montarSite(site, { teste: true });
 cpSync(RAIZ + "docs/HOSPEDAGEM-TESTE.md", join(obra, "LEIA-ME.md"));
 
-// 4. Zip sem compressão e com data fixa, para ser reproduzível em qualquer máquina.
+// Zip sem compressão e com data fixa, para ser reproduzível em qualquer máquina.
 const andar = (p) => readdirSync(join(obra, p)).sort().flatMap((f) => (statSync(join(obra, p, f)).isDirectory() ? andar(`${p}/${f}`) : [`${p}/${f}`]));
 const arquivos = ["LEIA-ME.md", ...andar("site")];
 const soma = (b) => createHash("sha256").update(b).digest("hex");

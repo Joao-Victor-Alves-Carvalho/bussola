@@ -25,10 +25,13 @@ if (process.argv.includes("--nova")) sw = sw.replace(/const VERSAO = (\d+);/, (_
 if (process.argv.includes("--verificar")) {
   const erros = [];
   if (sw !== antes) erros.push("A lista de arquivos em sw.js está velha. Rode: node ferramentas/carimbar-sw.mjs");
-  let publicado = "";
-  try { publicado = execSync("git show origin/main:sw.js", { cwd: RAIZ, stdio: ["ignore", "pipe", "ignore"] }).toString(); } catch (e) { console.log("Aviso: origin/main indisponível; o número não foi comparado."); }
   const numero = (t) => Number((t.match(/const VERSAO = (\d+);/) || t.match(/PREFIXO_CACHE \+ "(\d+)"/) || [])[1]);
-  if (publicado && publicado !== antes && !(numero(antes) > numero(publicado))) erros.push(`sw.js mudou, mas o número ${numero(antes)} já foi publicado. Rode com --nova.`);
+  // main publica a Bússola (GitHub Pages); producao publica a Mnemosyne (Cloudflare Pages).
+  for (const ramo of ["main", "producao"]) {
+    let publicado = "";
+    try { publicado = execSync(`git show origin/${ramo}:sw.js`, { cwd: RAIZ, stdio: ["ignore", "pipe", "ignore"] }).toString(); } catch (e) { console.log(`Aviso: origin/${ramo} indisponível; o número não foi comparado com ela.`); }
+    if (publicado && publicado !== antes && !(numero(antes) > numero(publicado))) erros.push(`sw.js mudou, mas o número ${numero(antes)} já foi publicado em ${ramo}. Rode com --nova.`);
+  }
   if (erros.length) { console.error(erros.join("\n")); process.exit(1); }
   console.log(`sw.js em dia: versão ${numero(antes)}, ${arquivos.length} arquivos.`);
 } else {
