@@ -1,44 +1,75 @@
-// Pequenos utilitários de interface: ícones, escape de texto e avisos.
-export { escapar as esc } from "./markdown.js";
+// Utilitários de interface: ícones, avisos, diálogos e datas. O visual vem de renaissance/.
+import { escapar as esc } from "./markdown.js";
+import { ICONES, SIMBOLO } from "./icones.js";
+export { esc };
 
-const tracos = {
-  inicio: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
-  aprender: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/>',
-  observar: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-  praticar: '<path d="M12 21c-4-2-7-5.5-7-10a7 7 0 0 1 7-7"/><path d="M12 21c4-2 7-5.5 7-10a7 7 0 0 0-7-7"/><path d="M12 4v17"/>',
-  descobrir: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
-  ajuda: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9"/>',
-  ajustes: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
-  voltar: '<path d="M15 18l-6-6 6-6"/>',
-  seguir: '<path d="M9 18l6-6-6-6"/>',
-  check: '<path d="M20 6L9 17l-5-5"/>',
-  telefone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
-  cadeado: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'
-};
-
-export function icone(nome, classe = "icone") {
-  return `<svg class="${classe}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${tracos[nome] || ""}</svg>`;
+export function icone(nome, classe = "") {
+  return `<svg class="ren-icon ${classe}" viewBox="0 0 24 24" aria-hidden="true">${ICONES[nome] || ""}</svg>`;
+}
+export function simbolo(classe = "", tam = 32) {
+  return `<svg class="ren-symbol ${classe}" viewBox="0 0 64 64" width="${tam}" height="${tam}" aria-hidden="true">${SIMBOLO}</svg>`;
 }
 
-let temporizador;
-export function aviso(texto) {
-  let el = document.getElementById("aviso");
-  if (!el) {
-    el = document.createElement("div");
-    el.id = "aviso";
-    el.setAttribute("role", "status");
-    document.body.appendChild(el);
-  }
-  el.textContent = texto;
-  el.classList.add("visivel");
-  clearTimeout(temporizador);
-  temporizador = setTimeout(() => el.classList.remove("visivel"), 2600);
+export function aviso(texto, tom = "success") {
+  window.Renaissance?.toast({ tone: tom, title: texto, duration: tom === "danger" ? 9000 : 3500 });
 }
 
-export function dataCurta(iso) {
-  return new Date(iso).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" });
+export function notaHtml(tom, titulo, corpo = "", acoes = "") {
+  return `<div class="ren-notice ${tom ? "ren-notice--" + tom : ""}"><p class="ren-notice__title">${titulo}</p>${corpo ? `<div>${corpo}</div>` : ""}${acoes ? `<div class="nota-acoes ren-actions">${acoes}</div>` : ""}</div>`;
 }
 
 export function cabecalhoVoltar(href, texto) {
-  return `<a class="voltar" href="${href}">${icone("voltar")}<span>${texto}</span></a>`;
+  return `<a class="ren-button ren-button--quiet voltar" href="${href}">${icone("voltar")}<span>${esc(texto)}</span></a>`;
 }
+export function topo({ sobre = "", titulo, intro = "", acoes = "" }) {
+  return `<header class="topo-tela">${sobre ? `<p class="sobretitulo">${sobre}</p>` : ""}<h1>${titulo}</h1>
+    ${intro ? `<p class="intro ren-muted">${intro}</p>` : ""}${acoes ? `<div class="ren-actions">${acoes}</div>` : ""}</header>`;
+}
+export const paragrafos = (t) => esc(t).split(/\n{2,}/).filter((p) => p.trim()).map((p) => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
+
+// Diálogo. acoes: [{ valor, texto, tom }]. Devolve o valor escolhido, ou null se foi fechado sem escolha.
+// `montar(dialogo)` liga eventos; `colher(dialogo)` lê campos antes de fechar e vira { valor, dados }.
+export function perguntar({ titulo, corpo = "", acoes, montar, colher }) {
+  return new Promise((resolve) => {
+    const d = document.createElement("dialog");
+    d.className = "ren-dialog";
+    d.setAttribute("aria-labelledby", "dialogo-titulo");
+    d.innerHTML = `<div class="ren-dialog__body"><h2 class="ren-heading" id="dialogo-titulo">${titulo}</h2><div class="dialogo-corpo">${corpo}</div>
+      <div class="ren-dialog__actions">${acoes.map((a, i) => `<button type="button" class="ren-button ${a.tom ? "ren-button--" + a.tom : ""}" data-i="${i}">${a.texto}</button>`).join("")}</div></div>`;
+    document.body.appendChild(d);
+    let resposta = null;
+    d.addEventListener("click", (ev) => {
+      const b = ev.target.closest("button[data-i]");
+      if (!b) return;
+      const valor = acoes[Number(b.dataset.i)].valor;
+      const dadosLidos = colher && valor ? colher(d) : null;
+      if (colher && valor && !dadosLidos) return; // campo inválido: o diálogo continua aberto
+      resposta = colher ? { valor, dados: dadosLidos } : valor;
+      d.close();
+    });
+    d.addEventListener("close", () => { d.remove(); resolve(resposta); });
+    // Ao trocar de tela (Voltar do Android, por exemplo), o diálogo fecha sem escolher nada.
+    window.addEventListener("hashchange", () => d.open && d.close(), { once: true });
+    montar?.(d);
+    d.showModal();
+  });
+}
+export const confirmar = async (titulo, corpo, sim, tom = "danger") =>
+  (await perguntar({ titulo, corpo, acoes: [{ valor: null, texto: "Cancelar" }, { valor: true, texto: sim, tom }] })) === true;
+
+// ---------- Datas ----------
+// "AAAA-MM-DD" é um dia do calendário da pessoa, sem fuso.
+
+export function diaLocal(d = new Date()) {
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+export const ehDia = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || "") && !Number.isNaN(Date.parse(s + "T12:00:00"));
+export function dataExtenso(dia, precisao = "dia") {
+  if (!ehDia(dia)) return "";
+  const d = new Date(dia + "T12:00:00");
+  if (precisao === "ano") return String(d.getFullYear());
+  if (precisao === "mes") return d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  return d.toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+}
+export const dataCurta = (iso) => new Date(iso).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" });

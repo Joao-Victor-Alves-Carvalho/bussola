@@ -1,0 +1,33 @@
+# Só testa. Não publica nada: a publicação do GitHub Pages sai da main.
+name: Testes
+on:
+  push:
+    branches: ["claude/**"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        navegador: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g playwright@1.63.0
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.63.0-${{ matrix.navegador }}
+      - run: npx playwright@1.63.0 install --with-deps ${{ matrix.navegador }}
+      - run: npm test
+        env:
+          NAVEGADOR: ${{ matrix.navegador }}
+          VEZES: 12

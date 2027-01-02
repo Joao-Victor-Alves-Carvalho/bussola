@@ -1,12 +1,16 @@
 {
-  "name": "bussola",
+  "name": "mnemosyne",
   "private": true,
   "type": "module",
-  "description": "App pessoal de autoconhecimento (PWA local-first).",
+  "description": "Memória pessoal e autoconhecimento (PWA local-first).",
   "scripts": {
     "conteudo": "node ferramentas/montar-conteudo.mjs",
+    "carimbar": "node ferramentas/carimbar-sw.mjs",
+    "verificar": "node ferramentas/verificar.mjs",
     "servir": "python3 -m http.server 8000",
-    "testar": "node ferramentas/testar.mjs",
-    "testar-sw": "node ferramentas/testar-sw.mjs"
+    "test": "node ferramentas/verificar.mjs && node ferramentas/testes/todos.mjs",
+    "capturas": "node ferramentas/capturas.mjs",
+    "empacotar": "node ferramentas/empacotar.mjs",
+    "publicar": "node ferramentas/publicar.mjs"
   }
 }
