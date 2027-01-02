@@ -1,7 +1,16 @@
 # HANDOFF
 
-Três partes: a correção do WebKit e o pacote de teste (mais recente), e depois a revisão independente, que continua
-valendo. **Nada foi publicado, não houve merge e nenhum dado real foi usado.** O endereço atual da Bússola não mudou.
+**Comece por [PUBLICACAO.md](PUBLICACAO.md):** estado, commit definitivo, configuração da Cloudflare, pendências, backup e
+rollback. O roteiro dos aparelhos é [INSTALACAO.md](INSTALACAO.md). Abaixo fica o histórico que levou até ali.
+
+A etapa de publicação acrescentou o build (`npm run publicar`), a `404.html`, a comparação do número do service worker com
+a branch `producao` e os testes do site definitivo. Nenhum arquivo do aplicativo mudou.
+
+O PR #2 **não deve entrar na `main`** enquanto a Bússola estiver em uso: a `main` publica o endereço atual dela.
+
+---
+
+Histórico em três partes: a correção do WebKit, o pacote de teste e a revisão independente, que continua valendo. **Nada foi publicado, não houve merge e nenhum dado real foi usado.** O endereço atual da Bússola não mudou.
 
 ## 1. Falha da execução 53195872490 no WebKit
 
@@ -33,8 +42,6 @@ ativo e o cache antigo já tinha sido apagado, mas a tela continuava na versão 
 - Os testes do pacote usam HTTPS local com certificado provisório. **A hospedagem real não foi testada.**
 
 Revise primeiro: `recarregarApp` em `app/main.js`, `buscarConferido` em `sw.js` e `ferramentas/empacotar.mjs`.
-
-**Depende de João:** escolher a hospedagem do teste e autorizar essa publicação; depois, testar nos dois aparelhos.
 
 ## 3. Revisão independente anterior
 

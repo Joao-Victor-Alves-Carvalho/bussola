@@ -19,6 +19,8 @@ endereço e nos identificadores técnicos.
 
 - [Arquitetura](docs/ARQUITETURA.md): módulos, dados, proteção e limites
 - [Manual de migração](docs/MIGRACAO.md): da Bússola, e o plano para endereço exclusivo
+- [Publicação](docs/PUBLICACAO.md): Cloudflare Pages, pendências, backup e rollback
+- [Instalação](docs/INSTALACAO.md): roteiro para iPhone e tablet
 - [Versão de teste](docs/HOSPEDAGEM-TESTE.md): pacote para hospedagem HTTPS em origem exclusiva
 - [Relatório](docs/RELATORIO.md): o que foi feito e testado
 - [Capturas](docs/capturas), com dados fictícios
@@ -32,6 +34,7 @@ npm test                    # verificações e testes (Playwright com Chromium)
 NAVEGADOR=webkit npm test   # o mesmo, no motor WebKit
 npm run conteudo            # depois de editar conteudo/
 npm run carimbar            # depois de mudar qualquer arquivo do app
+npm run publicar            # build definitivo, em publicar/ (o que a Cloudflare roda)
 npm run empacotar           # refazer o pacote de teste, depois de carimbar
 ```
 

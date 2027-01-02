@@ -1,6 +1,6 @@
 # Mnemosyne (antes Bússola): como trabalhar neste projeto
 
-App pessoal de memória e autoconhecimento (PWA local-first, GitHub Pages). Idioma do usuário: português do Brasil.
+App pessoal de memória e autoconhecimento (PWA local-first; Bússola no GitHub Pages, Mnemosyne na Cloudflare Pages). Idioma do usuário: português do Brasil.
 Projeto independente da Jornada do Herói: **não misture os dois repositórios**. Só ideias podem ser reaproveitadas.
 Leia `docs/ARQUITETURA.md` antes de mudar dados, senha, backup ou service worker.
 Este repositório é público. A especificação original do usuário tem dados pessoais e não vai para cá.
@@ -11,6 +11,8 @@ Este repositório é público. A especificação original do usuário tem dados 
 - Nenhum outro aplicativo pesquisa ou lê registros. O aviso entre abas não leva conteúdo.
 - Não mude o nome do banco (`bussola`), dos caches (`bussola-v<n>`), nem o endereço, `start_url` e `scope`.
 - Mudança de endereço só com o plano de `docs/MIGRACAO.md` e a aprovação do usuário.
+- A `main` publica a Bússola, que tem dados reais: **a Mnemosyne não entra na `main`** até o fim da migração. Ela sai da
+  branch `producao` (`docs/PUBLICACAO.md`).
 - Merge e publicação só com autorização explícita.
 
 ## Regras de conteúdo

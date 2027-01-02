@@ -4,7 +4,10 @@ Há dois caminhos. A atualização no mesmo endereço só se aplica se a Mnemosy
 Para uso real, recomenda-se manter a Bússola no endereço atual e importar os backups diretamente na nova
 origem exclusiva. A decisão de hospedagem depende de aprovação.
 
-## 1. Da Bússola para a Mnemosyne, no mesmo endereço
+**Caminho escolhido: o 2**, com a Mnemosyne na Cloudflare Pages. Veja [PUBLICACAO.md](PUBLICACAO.md) e o passo a passo em
+[INSTALACAO.md](INSTALACAO.md).
+
+## 1. Da Bússola para a Mnemosyne, no mesmo endereço (não usar)
 
 ### Antes de publicar
 
